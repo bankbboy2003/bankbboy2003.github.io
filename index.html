@@ -4,670 +4,1500 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PhonicsQuest – Sound Adventure</title>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
+/* ═══════════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════════ */
 :root{
-  --bg:#0b0f1a;--surface:#131929;--card:#1a2236;--card2:#1f2a40;
-  --border:#2a3550;--accent1:#f7c948;--accent2:#4edc84;--accent3:#4ab3f4;
-  --accent4:#f06a6a;--accent5:#b07cf8;--text:#e8eef8;--text-muted:#7a8caa;
-  --radius:18px;--radius-sm:11px;
+  --bg:#07090f;
+  --sky1:#0a1628;--sky2:#0d2040;--sky3:#111830;
+  --card:#16213e;--card2:#1a2850;--border:#263566;
+  --g1:#f7c948;--g2:#4edc84;--g3:#4ab3f4;--g4:#f06a6a;--g5:#b07cf8;
+  --txt:#e8f0ff;--muted:#6a82ab;
+  --road:#c8a96e;--road2:#b8945a;--grass1:#1a4a1a;--grass2:#0f3b0f;
+  --r:18px;--rsm:11px;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-html,body{min-height:100vh;}
-body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
-body::before{content:'';position:fixed;inset:0;
-  background:radial-gradient(ellipse at 15% 15%,#162040 0%,transparent 55%),
-             radial-gradient(ellipse at 85% 85%,#160a2a 0%,transparent 55%);
-  z-index:0;pointer-events:none;}
-#stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
-.star{position:absolute;background:#fff;border-radius:50%;
-  animation:twinkle var(--d,3s) ease-in-out infinite alternate;}
-@keyframes twinkle{from{opacity:.08;transform:scale(.7);}to{opacity:.85;transform:scale(1.3);}}
+html{scroll-behavior:smooth;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--txt);overflow-x:hidden;min-height:100vh;}
 
-/* ── STARTER PAGE ── */
-#screen-start{position:relative;z-index:1;min-height:100vh;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px 40px;}
-.start-logo{font-family:'Baloo 2',cursive;font-weight:800;font-size:2.7rem;
-  background:linear-gradient(135deg,var(--accent1) 0%,var(--accent3) 100%);
+/* ═══════════════════════════════════════════════
+   ANIMATED SKY BACKGROUND
+═══════════════════════════════════════════════ */
+#sky-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+/* clouds */
+.cloud{position:fixed;border-radius:99px;opacity:.06;animation:drift linear infinite;pointer-events:none;z-index:0;}
+@keyframes drift{from{transform:translateX(-200px);}to{transform:translateX(110vw);}}
+/* floating particles */
+.particle{position:fixed;border-radius:50%;pointer-events:none;z-index:0;
+  animation:float-p linear infinite;}
+@keyframes float-p{
+  0%{transform:translateY(100vh) scale(0);opacity:0;}
+  10%{opacity:1;}
+  90%{opacity:.5;}
+  100%{transform:translateY(-100px) scale(1);opacity:0;}
+}
+
+/* ═══════════════════════════════════════════════
+   SCREENS
+═══════════════════════════════════════════════ */
+.screen{position:relative;z-index:1;min-height:100vh;display:none;flex-direction:column;align-items:center;justify-content:center;}
+.screen.active{display:flex;}
+
+/* ─── SCREEN 1: INTRO VIDEO ─── */
+#scr-intro{background:#000;justify-content:flex-end;padding:0;}
+#intro-video{width:100%;height:100vh;object-fit:cover;display:block;}
+.intro-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.8) 0%,transparent 60%);}
+.intro-btns{position:absolute;bottom:40px;right:40px;display:flex;gap:14px;z-index:10;}
+.ibtn{font-family:'Nunito',sans-serif;font-weight:800;font-size:1rem;
+  padding:13px 28px;border-radius:99px;border:none;cursor:pointer;transition:all .2s;}
+.ibtn-skip{background:rgba(255,255,255,.15);color:#fff;border:2px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);}
+.ibtn-skip:hover{background:rgba(255,255,255,.25);}
+.ibtn-next{background:linear-gradient(135deg,var(--g1),#ff9f43);color:#1a0800;}
+.ibtn-next:hover{transform:scale(1.05);box-shadow:0 6px 28px rgba(247,201,72,.5);}
+.intro-logo-top{position:absolute;top:30px;left:50%;transform:translateX(-50%);
+  font-family:'Baloo 2',cursive;font-weight:900;font-size:2.2rem;
+  background:linear-gradient(135deg,var(--g1),var(--g3));
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-  text-align:center;margin-bottom:4px;animation:floatLogo 3s ease-in-out infinite alternate;}
-@keyframes floatLogo{from{transform:translateY(0);}to{transform:translateY(-9px);}}
-.start-sub{text-align:center;color:var(--text-muted);font-size:.95rem;font-weight:700;
-  margin-bottom:30px;letter-spacing:.4px;}
-.start-card{background:var(--card);border:2px solid var(--border);border-radius:24px;
-  padding:30px 26px;width:100%;max-width:540px;box-shadow:0 24px 64px rgba(0,0,0,.55);
+  text-shadow:none;white-space:nowrap;z-index:10;}
+
+/* ─── SCREEN 2: SIGNUP ─── */
+#scr-signup{padding:24px 16px 80px;}
+.signup-hero{font-family:'Baloo 2',cursive;font-weight:900;font-size:2.8rem;
+  background:linear-gradient(135deg,var(--g1),var(--g3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  text-align:center;margin-bottom:6px;animation:heroFloat 3s ease-in-out infinite alternate;}
+@keyframes heroFloat{from{transform:translateY(0);}to{transform:translateY(-10px);}}
+.signup-tag{text-align:center;color:var(--muted);font-weight:700;font-size:.95rem;margin-bottom:28px;}
+.signup-card{background:var(--card);border:2px solid var(--border);border-radius:24px;
+  padding:32px 28px;width:100%;max-width:560px;box-shadow:0 24px 80px rgba(0,0,0,.6);
   animation:fadeUp .5s ease;}
-@keyframes fadeUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
-.input-label{font-weight:800;font-size:.75rem;letter-spacing:1.2px;text-transform:uppercase;
-  color:var(--text-muted);margin-bottom:7px;display:block;}
-.name-input{width:100%;background:var(--surface);border:2px solid var(--border);
-  color:var(--text);font-family:'Nunito',sans-serif;font-weight:700;font-size:1.05rem;
-  padding:13px 18px;border-radius:13px;outline:none;transition:border-color .2s;margin-bottom:22px;}
-.name-input:focus{border-color:var(--accent3);}
-.name-input::placeholder{color:var(--text-muted);}
-.start-sec{font-weight:800;font-size:.75rem;letter-spacing:1.2px;text-transform:uppercase;
-  color:var(--text-muted);margin-bottom:11px;display:block;}
-.start-av-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:26px;}
-.sa-item{background:var(--surface);border:2px solid var(--border);border-radius:12px;
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+.lbl{font-weight:800;font-size:.74rem;letter-spacing:1.3px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:7px;display:block;}
+.name-in{width:100%;background:#0d1729;border:2px solid var(--border);
+  color:var(--txt);font-family:'Nunito',sans-serif;font-weight:700;font-size:1.05rem;
+  padding:13px 18px;border-radius:13px;outline:none;transition:border-color .2s;margin-bottom:24px;}
+.name-in:focus{border-color:var(--g3);}
+.name-in::placeholder{color:var(--muted);}
+.av-sec{font-weight:800;font-size:.74rem;letter-spacing:1.3px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:12px;display:block;}
+.av-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-bottom:26px;}
+@media(max-width:420px){.av-grid{grid-template-columns:repeat(4,1fr);}}
+.avi{background:#0d1729;border:2px solid var(--border);border-radius:12px;
   padding:10px 4px;text-align:center;cursor:pointer;transition:all .2s;}
-.sa-item:hover{border-color:var(--accent3);transform:scale(1.07);}
-.sa-item.selected{border-color:var(--accent1);background:rgba(247,201,72,.12);
-  box-shadow:0 0 16px rgba(247,201,72,.35);}
-.sa-emoji{font-size:1.8rem;display:block;line-height:1;}
-.sa-name{font-size:.58rem;font-weight:700;color:var(--text-muted);margin-top:3px;}
-.confirm-btn{width:100%;background:linear-gradient(135deg,var(--accent1),#ff9f43);
-  color:#1a0800;border:none;font-family:'Nunito',sans-serif;font-weight:900;font-size:1.1rem;
-  padding:15px;border-radius:99px;cursor:pointer;transition:all .25s;
-  box-shadow:0 6px 28px rgba(247,201,72,.4);letter-spacing:.3px;}
-.confirm-btn:hover{transform:scale(1.03);box-shadow:0 8px 40px rgba(247,201,72,.6);}
-.confirm-btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none;}
-.start-deco{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;}
-.deco-chip{background:rgba(255,255,255,.05);border:1.5px solid var(--border);
-  border-radius:99px;padding:6px 13px;font-size:.73rem;font-weight:700;color:var(--text-muted);}
-@media(max-width:400px){.start-av-grid{grid-template-columns:repeat(4,1fr);}}
+.avi:hover{border-color:var(--g3);transform:scale(1.07);}
+.avi.sel{border-color:var(--g1);background:rgba(247,201,72,.12);box-shadow:0 0 18px rgba(247,201,72,.35);}
+.avi .ae{font-size:1.85rem;display:block;}
+.avi .an{font-size:.57rem;font-weight:700;color:var(--muted);margin-top:3px;}
+.start-btn{width:100%;background:linear-gradient(135deg,var(--g1),#ff9f43);color:#1a0800;
+  border:none;font-family:'Nunito',sans-serif;font-weight:900;font-size:1.12rem;
+  padding:16px;border-radius:99px;cursor:pointer;transition:all .25s;
+  box-shadow:0 6px 28px rgba(247,201,72,.38);}
+.start-btn:hover{transform:scale(1.03);box-shadow:0 8px 40px rgba(247,201,72,.6);}
+.start-btn:disabled{opacity:.3;cursor:not-allowed;transform:none;box-shadow:none;}
 
-/* ── MAIN APP ── */
-#app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:18px 16px 60px;display:none;}
-.top-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
-.logo{font-family:'Baloo 2',cursive;font-weight:800;font-size:1.5rem;
-  background:linear-gradient(135deg,var(--accent1),var(--accent3));
+/* ─── SCREEN 3: MAIN APP ─── */
+#scr-app{display:none;flex-direction:column;align-items:stretch;padding:0;}
+#scr-app.active{display:flex;}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:100;background:rgba(7,9,15,.92);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:10px 20px;flex-wrap:wrap;}
+.logo{font-family:'Baloo 2',cursive;font-weight:900;font-size:1.45rem;
+  background:linear-gradient(135deg,var(--g1),var(--g3));
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.logo span{-webkit-text-fill-color:var(--accent4);}
 .hud{display:flex;align-items:center;gap:11px;flex-wrap:wrap;}
-.hud-name{font-weight:800;font-size:.85rem;color:var(--accent2);}
-.xp-block{display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
-.xp-label{font-size:.67rem;font-weight:700;color:var(--accent1);letter-spacing:1px;text-transform:uppercase;}
-.xp-bar-wrap{width:115px;height:9px;background:var(--border);border-radius:99px;overflow:hidden;}
-.xp-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent1),#ff9f43);
-  border-radius:99px;transition:width .6s cubic-bezier(.34,1.56,.64,1);}
-.level-badge{background:linear-gradient(135deg,var(--accent1),#ff9f43);color:#1a1000;
-  font-weight:900;font-size:.8rem;padding:4px 11px;border-radius:99px;white-space:nowrap;}
-.avatar-btn{width:44px;height:44px;border-radius:50%;border:3px solid var(--accent1);
-  background:var(--card);cursor:pointer;font-size:1.5rem;
-  display:flex;align-items:center;justify-content:center;transition:transform .2s;}
-.avatar-btn:hover{transform:scale(1.1);}
-.tabs{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap;}
-.tab{background:var(--card);border:2px solid var(--border);color:var(--text-muted);
-  font-family:'Nunito',sans-serif;font-weight:700;font-size:.79rem;
+.hud-name{font-weight:800;font-size:.84rem;color:var(--g2);}
+.xpw{display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+.xpl{font-size:.65rem;font-weight:700;color:var(--g1);letter-spacing:1px;text-transform:uppercase;}
+.xpbar{width:110px;height:8px;background:var(--border);border-radius:99px;overflow:hidden;}
+.xpfill{height:100%;background:linear-gradient(90deg,var(--g1),#ff9f43);border-radius:99px;transition:width .6s cubic-bezier(.34,1.56,.64,1);}
+.lvlbdg{background:linear-gradient(135deg,var(--g1),#ff9f43);color:#1a1000;
+  font-weight:900;font-size:.79rem;padding:4px 11px;border-radius:99px;white-space:nowrap;}
+.avbtn{width:42px;height:42px;border-radius:50%;border:3px solid var(--g1);
+  background:var(--card);font-size:1.4rem;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .2s;}
+.avbtn:hover{transform:scale(1.1);}
+
+/* tabs */
+.tabs{display:flex;gap:7px;padding:14px 20px 0;flex-wrap:wrap;}
+.tab{background:var(--card);border:2px solid var(--border);color:var(--muted);
+  font-family:'Nunito',sans-serif;font-weight:700;font-size:.78rem;
   padding:6px 14px;border-radius:99px;cursor:pointer;transition:all .2s;}
-.tab:hover{border-color:var(--accent3);color:var(--text);}
-.tab.active{background:var(--accent3);border-color:var(--accent3);color:#0a1929;}
+.tab:hover{border-color:var(--g3);color:var(--txt);}
+.tab.active{background:var(--g3);border-color:var(--g3);color:#0a1929;}
 
-/* ── WORLD MAP ── */
-.sec-title{font-family:'Baloo 2',cursive;font-size:.95rem;font-weight:700;
-  color:var(--text-muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:11px;margin-top:18px;}
-.world-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(162px,1fr));gap:12px;margin-bottom:26px;}
-.world-card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);
-  padding:19px 13px;cursor:pointer;transition:all .25s;text-align:center;position:relative;overflow:hidden;}
-.world-card:hover:not(.locked){transform:translateY(-5px);border-color:var(--wc,var(--accent3));
-  box-shadow:0 10px 36px rgba(74,179,244,.16);}
-.world-card.locked{opacity:.4;cursor:not-allowed;filter:grayscale(.65);}
-.world-card.completed{border-color:var(--accent2);}
-.wc-icon{font-size:2.5rem;margin-bottom:7px;display:block;}
-.wc-title{font-family:'Baloo 2',cursive;font-weight:700;font-size:.93rem;}
-.wc-sub{font-size:.69rem;color:var(--text-muted);margin-top:3px;}
-.wc-stars{margin-top:8px;font-size:.93rem;letter-spacing:3px;}
-.wc-lock{position:absolute;top:8px;right:8px;font-size:.95rem;}
-.wc-done{position:absolute;top:6px;left:6px;background:var(--accent2);color:#031408;
-  font-size:.58rem;font-weight:800;padding:2px 7px;border-radius:99px;text-transform:uppercase;}
+/* ─── ROAD MAP ─── */
+#pnl-map{padding:16px 20px 40px;display:block;}
+.map-section-title{font-family:'Baloo 2',cursive;font-weight:800;font-size:1.35rem;
+  margin:24px 0 6px;text-align:center;}
+.map-section-sub{text-align:center;font-size:.82rem;color:var(--muted);margin-bottom:28px;}
 
-/* ── GAME SCREEN ── */
-.game-header{display:flex;align-items:center;gap:11px;margin-bottom:16px;flex-wrap:wrap;}
-.back-btn{background:var(--card);border:2px solid var(--border);color:var(--text);
+.roadmap-wrap{position:relative;width:100%;max-width:780px;margin:0 auto;}
+
+/* SVG road + pins */
+.road-svg{width:100%;height:auto;display:block;}
+.road-path{fill:none;stroke:var(--road);stroke-width:38;stroke-linecap:round;stroke-linejoin:round;}
+.road-edge{fill:none;stroke:var(--road2);stroke-width:42;stroke-linecap:round;stroke-linejoin:round;z-index:-1;}
+.road-dashes{fill:none;stroke:#fff8e0;stroke-width:3;stroke-dasharray:18 14;stroke-linecap:round;opacity:.5;}
+.road-grass{fill:#1a4228;}
+
+/* map pins */
+.map-pin{cursor:pointer;transition:all .25s;}
+.map-pin:hover .pin-circle{transform:scale(1.18);filter:drop-shadow(0 0 14px currentColor);}
+.map-pin.locked{cursor:not-allowed;opacity:.42;}
+.map-pin.locked .pin-circle{filter:grayscale(1);}
+.pin-circle{transition:all .25s;transform-origin:center;}
+.pin-label{font-family:'Baloo 2',cursive;font-weight:800;font-size:13px;
+  fill:#fff;text-anchor:middle;dominant-baseline:middle;pointer-events:none;}
+.pin-icon{font-size:18px;text-anchor:middle;dominant-baseline:middle;pointer-events:none;}
+.pin-lock{font-size:14px;text-anchor:middle;dominant-baseline:middle;pointer-events:none;}
+.pin-done-ring{fill:none;stroke:#4edc84;stroke-width:4;opacity:.8;}
+
+/* pin tooltip */
+.pin-tooltip{position:absolute;background:var(--card2);border:2px solid var(--border);
+  border-radius:14px;padding:12px 16px;pointer-events:none;opacity:0;
+  transition:opacity .2s;z-index:50;min-width:170px;max-width:210px;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);}
+.pin-tooltip.show{opacity:1;}
+.pt-title{font-family:'Baloo 2',cursive;font-weight:800;font-size:.95rem;margin-bottom:3px;}
+.pt-sub{font-size:.73rem;color:var(--muted);}
+.pt-stars{font-size:.9rem;margin-top:5px;}
+
+/* final mission box */
+.final-box{background:linear-gradient(135deg,#1a1030,#2a1a50);border:2px solid var(--g5);
+  border-radius:20px;padding:22px;text-align:center;max-width:560px;margin:24px auto;
+  box-shadow:0 0 40px rgba(176,124,248,.25);}
+.final-lock-icon{font-size:2.8rem;margin-bottom:8px;display:block;}
+.final-box h3{font-family:'Baloo 2',cursive;font-size:1.2rem;font-weight:800;color:var(--g5);}
+.final-box p{font-size:.82rem;color:var(--muted);margin-top:6px;}
+.clue-list{list-style:none;margin-top:14px;text-align:left;}
+.clue-list li{background:rgba(176,124,248,.1);border:1px solid rgba(176,124,248,.25);
+  border-radius:9px;padding:8px 12px;margin-bottom:7px;font-size:.82rem;font-weight:700;}
+.clue-list li.unlocked{color:var(--g5);}
+.clue-list li.locked-clue{color:var(--muted);filter:blur(3px);}
+
+/* ─── GAME SCREEN ─── */
+#pnl-game{display:none;padding:14px 16px 40px;max-width:800px;margin:0 auto;width:100%;}
+.ghdr{display:flex;align-items:center;gap:11px;margin-bottom:16px;flex-wrap:wrap;}
+.back-btn{background:var(--card);border:2px solid var(--border);color:var(--txt);
   font-family:'Nunito',sans-serif;font-weight:700;padding:7px 14px;
-  border-radius:99px;cursor:pointer;font-size:.8rem;transition:all .2s;}
-.back-btn:hover{border-color:var(--accent3);}
+  border-radius:99px;cursor:pointer;font-size:.79rem;transition:all .2s;}
+.back-btn:hover{border-color:var(--g3);}
 .gtb{flex:1;}
-.gtb h2{font-family:'Baloo 2',cursive;font-size:1.2rem;font-weight:800;}
-.gtb p{font-size:.73rem;color:var(--text-muted);}
-.prog-dots{display:flex;gap:5px;}
-.dot{width:11px;height:11px;border-radius:50%;background:var(--border);transition:all .3s;}
-.dot.done{background:var(--accent2);}
-.dot.active{background:var(--accent1);box-shadow:0 0 8px var(--accent1);}
+.gtb h2{font-family:'Baloo 2',cursive;font-size:1.18rem;font-weight:800;}
+.gtb p{font-size:.72rem;color:var(--muted);}
+.pdots{display:flex;gap:5px;}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:all .3s;}
+.dot.done{background:var(--g2);}
+.dot.active{background:var(--g1);box-shadow:0 0 8px var(--g1);}
 
-.game-panel{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);
+/* lives */
+.lives{display:flex;gap:4px;align-items:center;}
+.heart{font-size:1.1rem;transition:all .3s;}
+.heart.lost{opacity:.2;filter:grayscale(1);}
+
+/* game panel */
+.gpanel{background:var(--card);border:2px solid var(--border);border-radius:var(--r);
   padding:24px 20px;margin-bottom:13px;text-align:center;animation:fadeUp .3s ease;}
-.game-panel h3{font-family:'Baloo 2',cursive;font-size:1.08rem;font-weight:700;margin-bottom:5px;}
-.gp-sub{color:var(--text-muted);font-size:.81rem;margin-bottom:16px;}
-.big-word{font-family:'Baloo 2',cursive;font-size:3rem;font-weight:800;letter-spacing:2px;
-  line-height:1;margin:13px 0;background:linear-gradient(135deg,var(--accent1),var(--accent3));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.ph-tag{display:inline-block;background:rgba(74,179,244,.11);border:1.5px solid var(--accent3);
-  color:var(--accent3);font-size:.97rem;font-weight:700;padding:3px 14px;
-  border-radius:99px;margin-bottom:14px;font-family:monospace;}
-.listen-btn{display:inline-flex;align-items:center;gap:7px;
-  background:linear-gradient(135deg,var(--accent3),#2980b9);color:#fff;border:none;
-  font-family:'Nunito',sans-serif;font-weight:800;font-size:.93rem;
-  padding:10px 24px;border-radius:99px;cursor:pointer;
-  transition:all .2s;box-shadow:0 4px 18px rgba(74,179,244,.36);}
-.listen-btn:hover{transform:scale(1.05);}
-.listen-btn.playing{animation:pulse-b .55s ease-in-out infinite alternate;}
-@keyframes pulse-b{from{box-shadow:0 4px 18px rgba(74,179,244,.36);}to{box-shadow:0 4px 36px rgba(74,179,244,.9);}}
-.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px;}
-.opt-btn{background:var(--surface);border:2px solid var(--border);color:var(--text);
-  font-family:'Nunito',sans-serif;font-weight:700;font-size:1rem;
-  padding:13px;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s;}
-.opt-btn:hover:not(:disabled){border-color:var(--accent3);background:rgba(74,179,244,.08);transform:scale(1.03);}
-.opt-btn.correct{background:rgba(78,220,132,.14);border-color:var(--accent2);color:var(--accent2);animation:pop .35s ease;}
-.opt-btn.wrong{background:rgba(240,106,106,.14);border-color:var(--accent4);color:var(--accent4);animation:shake .4s ease;}
-@keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.07);}100%{transform:scale(1);}}
-@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
-.fb-box{margin-top:14px;padding:12px 16px;border-radius:var(--radius-sm);
-  font-weight:700;font-size:.86rem;display:none;animation:fadeUp .3s ease;}
-.fb-box.show{display:block;}
-.fb-ok{background:rgba(78,220,132,.09);border:1.5px solid var(--accent2);color:var(--accent2);}
-.fb-no{background:rgba(240,106,106,.09);border:1.5px solid var(--accent4);color:var(--accent4);}
-.next-btn{background:linear-gradient(135deg,var(--accent2),#27ae60);color:#041208;
-  border:none;font-family:'Nunito',sans-serif;font-weight:800;font-size:.93rem;
-  padding:11px 28px;border-radius:99px;cursor:pointer;margin-top:13px;
-  transition:all .2s;display:none;box-shadow:0 4px 18px rgba(78,220,132,.3);}
-.next-btn:hover{transform:scale(1.05);}
-.next-btn.show{display:inline-flex;align-items:center;gap:7px;}
-.rapid-timer{font-family:'Baloo 2',cursive;font-size:2.3rem;font-weight:800;color:var(--accent1);margin-bottom:5px;}
-.rapid-timer.urgent{color:var(--accent4);animation:blink .45s ease-in-out infinite alternate;}
-@keyframes blink{from{opacity:1;}to{opacity:.22;}}
-.rec-btn{display:inline-flex;align-items:center;gap:7px;
-  background:linear-gradient(135deg,var(--accent4),#c0392b);color:#fff;border:none;
-  font-family:'Nunito',sans-serif;font-weight:800;font-size:.93rem;
-  padding:12px 28px;border-radius:99px;cursor:pointer;margin-top:11px;
-  transition:all .2s;box-shadow:0 4px 18px rgba(240,106,106,.36);}
-.rec-btn:hover{transform:scale(1.05);}
-.rec-btn.recording{animation:pulse-r .7s ease-in-out infinite alternate;}
-@keyframes pulse-r{from{box-shadow:0 4px 18px rgba(240,106,106,.36);}to{box-shadow:0 4px 46px rgba(240,106,106,.9);}}
-.waveform{display:flex;align-items:center;justify-content:center;gap:3px;
-  height:44px;margin:12px auto;width:185px;}
-.wbar{width:4px;background:var(--accent4);border-radius:99px;height:6px;transition:height .09s;}
-.pic-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:16px;}
-.pic-btn{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius-sm);
-  padding:17px 9px;cursor:pointer;transition:all .2s;text-align:center;font-weight:700;font-size:.87rem;}
-.pic-emoji{font-size:2.3rem;display:block;margin-bottom:5px;}
-.pic-btn:hover:not(:disabled){border-color:var(--accent3);transform:scale(1.04);}
-.pic-btn.correct{border-color:var(--accent2);background:rgba(78,220,132,.13);color:var(--accent2);animation:pop .35s ease;}
-.pic-btn.wrong{border-color:var(--accent4);background:rgba(240,106,106,.13);animation:shake .4s ease;}
-.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:16px;}
-.match-col{display:flex;flex-direction:column;gap:8px;}
-.match-item{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius-sm);
-  padding:12px 14px;font-weight:700;font-size:.97rem;cursor:pointer;transition:all .2s;text-align:center;}
-.match-item:hover:not(.matched){border-color:var(--accent3);}
-.match-item.sel-left{border-color:var(--accent1);background:rgba(247,201,72,.11);}
-.match-item.matched{border-color:var(--accent2);background:rgba(78,220,132,.11);color:var(--accent2);pointer-events:none;}
-.match-item.wrong-flash{border-color:var(--accent4);background:rgba(240,106,106,.11);animation:shake .35s ease;}
-.sb-area{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;min-height:52px;
-  background:var(--surface);border:2px dashed var(--border);border-radius:var(--radius-sm);
-  padding:10px;align-items:center;margin:13px 0;}
-.word-bank{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:9px 0;}
-.wchip{background:var(--accent3);color:#05101a;font-weight:700;padding:6px 13px;
-  border-radius:99px;font-size:.86rem;cursor:pointer;transition:all .2s;animation:pop .3s ease;}
-.wchip:hover{background:var(--accent4);color:#fff;}
-.bchip{background:var(--card2);border:2px solid var(--border);color:var(--text);
-  font-weight:700;padding:6px 13px;border-radius:99px;font-size:.86rem;cursor:pointer;transition:all .2s;}
-.bchip:hover{border-color:var(--accent3);transform:scale(1.04);}
-.bchip.used{opacity:.26;pointer-events:none;}
-.tip-box{background:rgba(255,255,255,.04);border-radius:9px;padding:9px 13px;
-  font-size:.77rem;color:var(--text-muted);font-weight:700;margin-top:9px;}
+.gpanel h3{font-family:'Baloo 2',cursive;font-size:1.08rem;font-weight:700;margin-bottom:4px;}
+.gpsub{color:var(--muted);font-size:.8rem;margin-bottom:16px;}
 
-/* ── AVATAR & BADGES ── */
-.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin-bottom:20px;}
-.av-item{background:var(--card);border:2px solid var(--border);border-radius:var(--radius-sm);
-  padding:13px 5px;text-align:center;cursor:pointer;transition:all .2s;font-size:2rem;}
-.av-item:hover{border-color:var(--accent3);transform:scale(1.05);}
-.av-item.selected{border-color:var(--accent1);box-shadow:0 0 16px rgba(247,201,72,.36);}
-.av-item p{font-size:.62rem;color:var(--text-muted);margin-top:4px;font-weight:600;}
-.ve-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
-.ve-btn{background:var(--card);border:2px solid var(--border);border-radius:99px;
-  padding:7px 15px;color:var(--text);font-family:'Nunito',sans-serif;font-weight:700;font-size:.79rem;cursor:pointer;transition:all .2s;}
-.ve-btn:hover{border-color:var(--accent5);}
-.ve-btn.selected{background:var(--accent5);border-color:var(--accent5);color:#fff;}
-.ve-btn.locked-ve{opacity:.3;cursor:not-allowed;}
-.bdg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;}
-.bdg-card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);
+/* clue display (NO word shown!) */
+.clue-box{background:#0d1729;border:2px dashed var(--border);border-radius:13px;
+  padding:20px;margin:14px 0;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.clue-emoji{font-size:3.2rem;}
+.clue-hint{font-size:.78rem;color:var(--muted);font-weight:700;font-style:italic;}
+.clue-ph{display:inline-block;background:rgba(74,179,244,.1);border:1.5px solid var(--g3);
+  color:var(--g3);font-size:.95rem;font-weight:700;padding:3px 14px;
+  border-radius:99px;font-family:monospace;}
+
+/* listen btn */
+.lbtn{display:inline-flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,var(--g3),#1a7ab8);color:#fff;border:none;
+  font-family:'Nunito',sans-serif;font-weight:800;font-size:.92rem;
+  padding:10px 22px;border-radius:99px;cursor:pointer;
+  transition:all .2s;box-shadow:0 4px 16px rgba(74,179,244,.34);}
+.lbtn:hover{transform:scale(1.05);}
+.lbtn.playing{animation:pulse-b .55s ease-in-out infinite alternate;}
+@keyframes pulse-b{from{box-shadow:0 4px 16px rgba(74,179,244,.34);}to{box-shadow:0 4px 34px rgba(74,179,244,.9);}}
+
+/* options */
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px;}
+.obtn{background:#0d1729;border:2px solid var(--border);color:var(--txt);
+  font-family:'Nunito',sans-serif;font-weight:700;font-size:.98rem;
+  padding:13px;border-radius:var(--rsm);cursor:pointer;transition:all .2s;}
+.obtn:hover:not(:disabled){border-color:var(--g3);background:rgba(74,179,244,.08);transform:scale(1.03);}
+.obtn.correct{background:rgba(78,220,132,.13);border-color:var(--g2);color:var(--g2);animation:pop .35s ease;}
+.obtn.wrong{background:rgba(240,106,106,.13);border-color:var(--g4);color:var(--g4);animation:shake .4s ease;}
+@keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.07);}100%{transform:scale(1);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+
+/* feedback */
+.fbbox{margin-top:14px;padding:12px 16px;border-radius:var(--rsm);
+  font-weight:700;font-size:.85rem;display:none;animation:fadeUp .3s ease;line-height:1.5;}
+.fbbox.show{display:block;}
+.fbok{background:rgba(78,220,132,.08);border:1.5px solid var(--g2);color:var(--g2);}
+.fbno{background:rgba(240,106,106,.08);border:1.5px solid var(--g4);color:var(--g4);}
+
+/* next btn */
+.nxtbtn{background:linear-gradient(135deg,var(--g2),#27ae60);color:#041208;
+  border:none;font-family:'Nunito',sans-serif;font-weight:800;font-size:.92rem;
+  padding:11px 26px;border-radius:99px;cursor:pointer;margin-top:13px;
+  transition:all .2s;display:none;box-shadow:0 4px 16px rgba(78,220,132,.3);}
+.nxtbtn:hover{transform:scale(1.05);}
+.nxtbtn.show{display:inline-flex;align-items:center;gap:7px;}
+
+/* obstacle / challenge badges */
+.challenge-banner{background:linear-gradient(135deg,#2a0a0a,#3a0f0f);border:2px solid var(--g4);
+  border-radius:13px;padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;
+  font-size:.82rem;font-weight:700;color:#ffa0a0;animation:fadeUp .3s ease;}
+.cbanner-icon{font-size:1.6rem;}
+
+/* rapid */
+.rtmr{font-family:'Baloo 2',cursive;font-size:2.2rem;font-weight:800;color:var(--g1);margin-bottom:5px;}
+.rtmr.urgent{color:var(--g4);animation:blink .45s ease-in-out infinite alternate;}
+@keyframes blink{from{opacity:1;}to{opacity:.2;}}
+
+/* speaking */
+.recbtn{display:inline-flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,var(--g4),#c0392b);color:#fff;border:none;
+  font-family:'Nunito',sans-serif;font-weight:800;font-size:.92rem;
+  padding:12px 26px;border-radius:99px;cursor:pointer;margin-top:11px;
+  transition:all .2s;box-shadow:0 4px 16px rgba(240,106,106,.34);}
+.recbtn:hover{transform:scale(1.05);}
+.recbtn.recording{animation:pulse-r .7s ease-in-out infinite alternate;}
+@keyframes pulse-r{from{box-shadow:0 4px 16px rgba(240,106,106,.34);}to{box-shadow:0 4px 44px rgba(240,106,106,.9);}}
+.waveform{display:flex;align-items:center;justify-content:center;gap:3px;
+  height:44px;margin:12px auto;width:180px;}
+.wbar{width:4px;background:var(--g4);border-radius:99px;height:6px;transition:height .09s;}
+.tip-box{background:rgba(74,179,244,.07);border:1px solid rgba(74,179,244,.2);border-radius:9px;
+  padding:9px 13px;font-size:.76rem;color:var(--muted);font-weight:700;margin-top:9px;text-align:left;}
+
+/* picture mc */
+.picgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:16px;}
+.picbtn{background:#0d1729;border:2px solid var(--border);border-radius:var(--rsm);
+  padding:16px 8px;cursor:pointer;transition:all .2s;text-align:center;font-weight:700;font-size:.85rem;}
+.picmoji{font-size:2.2rem;display:block;margin-bottom:5px;}
+.picbtn:hover:not(:disabled){border-color:var(--g3);transform:scale(1.04);}
+.picbtn.correct{border-color:var(--g2);background:rgba(78,220,132,.12);color:var(--g2);animation:pop .35s ease;}
+.picbtn.wrong{border-color:var(--g4);background:rgba(240,106,106,.12);animation:shake .4s ease;}
+
+/* matching */
+.matchgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+.mcol{display:flex;flex-direction:column;gap:8px;}
+.mitem{background:#0d1729;border:2px solid var(--border);border-radius:var(--rsm);
+  padding:11px 13px;font-weight:700;font-size:.95rem;cursor:pointer;transition:all .2s;text-align:center;}
+.mitem:hover:not(.matched){border-color:var(--g3);}
+.mitem.sel-l{border-color:var(--g1);background:rgba(247,201,72,.1);}
+.mitem.matched{border-color:var(--g2);background:rgba(78,220,132,.1);color:var(--g2);pointer-events:none;}
+.mitem.wflash{border-color:var(--g4);background:rgba(240,106,106,.1);animation:shake .35s ease;}
+
+/* sentence builder */
+.sbarea{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;min-height:50px;
+  background:#0d1729;border:2px dashed var(--border);border-radius:var(--rsm);
+  padding:10px;align-items:center;margin:13px 0;}
+.wbank{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:9px 0;}
+.wchip{background:var(--g3);color:#051a2a;font-weight:700;padding:6px 13px;
+  border-radius:99px;font-size:.84rem;cursor:pointer;transition:all .2s;animation:pop .3s ease;}
+.wchip:hover{background:var(--g4);color:#fff;}
+.bchip{background:var(--card2);border:2px solid var(--border);color:var(--txt);
+  font-weight:700;padding:6px 13px;border-radius:99px;font-size:.84rem;cursor:pointer;transition:all .2s;}
+.bchip:hover{border-color:var(--g3);transform:scale(1.04);}
+.bchip.used{opacity:.24;pointer-events:none;}
+
+/* fill-in-the-blank */
+.blank-display{font-family:'Baloo 2',cursive;font-size:1.8rem;font-weight:800;
+  letter-spacing:3px;color:var(--txt);margin:14px 0;text-align:center;}
+.blank-display .blank{display:inline-block;min-width:48px;border-bottom:3px solid var(--g1);
+  color:var(--g1);margin:0 4px;padding:0 4px;}
+
+/* ─── AVATAR SCREEN ─── */
+#pnl-avatar{display:none;padding:16px 20px 40px;}
+.av-grid-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin-bottom:20px;}
+.avi-lg{background:var(--card);border:2px solid var(--border);border-radius:var(--rsm);
+  padding:13px 5px;text-align:center;cursor:pointer;transition:all .2s;font-size:1.9rem;}
+.avi-lg:hover{border-color:var(--g3);transform:scale(1.05);}
+.avi-lg.sel{border-color:var(--g1);box-shadow:0 0 16px rgba(247,201,72,.34);}
+.avi-lg p{font-size:.62rem;color:var(--muted);margin-top:4px;font-weight:600;}
+
+/* ─── BADGES SCREEN ─── */
+#pnl-badges{display:none;padding:16px 20px 40px;}
+.bdg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;}
+.bdgc{background:var(--card);border:2px solid var(--border);border-radius:var(--r);
   padding:17px 10px;text-align:center;transition:all .2s;}
-.bdg-card.earned{border-color:var(--accent1);box-shadow:0 0 16px rgba(247,201,72,.17);}
-.bdg-card:hover{transform:translateY(-3px);}
-.bdg-card.locked-bc{opacity:.36;filter:grayscale(1);}
-.bdg-card .bi{font-size:2.4rem;display:block;margin-bottom:6px;}
-.bdg-card .bn{font-weight:800;font-size:.81rem;}
-.bdg-card .bd{font-size:.68rem;color:var(--text-muted);margin-top:3px;}
-.et{display:inline-block;background:var(--accent1);color:#1a0f00;font-size:.58rem;
+.bdgc.earned{border-color:var(--g1);box-shadow:0 0 16px rgba(247,201,72,.16);}
+.bdgc:hover{transform:translateY(-3px);}
+.bdgc.locked-bc{opacity:.35;filter:grayscale(1);}
+.bdgc .bi{font-size:2.3rem;display:block;margin-bottom:6px;}
+.bdgc .bn{font-weight:800;font-size:.8rem;}
+.bdgc .bd{font-size:.68rem;color:var(--muted);margin-top:3px;}
+.et{display:inline-block;background:var(--g1);color:#1a0f00;font-size:.58rem;
   font-weight:800;padding:2px 7px;border-radius:99px;margin-top:6px;text-transform:uppercase;}
 
-/* ── POPUPS ── */
-.xp-popup{position:fixed;top:72px;right:20px;
-  background:linear-gradient(135deg,var(--accent1),#ff9f43);color:#1a0800;
+/* ─── POPUPS & FX ─── */
+.xppop{position:fixed;top:70px;right:18px;
+  background:linear-gradient(135deg,var(--g1),#ff9f43);color:#1a0800;
   font-family:'Baloo 2',cursive;font-weight:800;font-size:1.2rem;
-  padding:8px 17px;border-radius:99px;z-index:9999;pointer-events:none;
-  animation:xp-fly 1.8s ease forwards;}
-@keyframes xp-fly{
-  0%{opacity:0;transform:translateY(17px) scale(.8);}
+  padding:8px 16px;border-radius:99px;z-index:9999;pointer-events:none;
+  animation:xpfly 1.8s ease forwards;}
+@keyframes xpfly{
+  0%{opacity:0;transform:translateY(16px) scale(.8);}
   20%{opacity:1;transform:translateY(0) scale(1.1);}
-  80%{opacity:1;transform:translateY(-17px) scale(1);}
-  100%{opacity:0;transform:translateY(-46px) scale(.9);}
+  80%{opacity:1;transform:translateY(-16px) scale(1);}
+  100%{opacity:0;transform:translateY(-44px) scale(.9);}
 }
-.bdg-popup{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);
-  background:var(--card);border:2px solid var(--accent1);border-radius:var(--radius);
-  padding:13px 24px;display:flex;align-items:center;gap:12px;z-index:9999;
-  animation:bdg-slide 3.2s ease forwards;box-shadow:0 8px 40px rgba(247,201,72,.26);}
-@keyframes bdg-slide{
-  0%{opacity:0;transform:translateX(-50%) translateY(56px);}
+.bdgpop{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--card);border:2px solid var(--g1);border-radius:var(--r);
+  padding:13px 22px;display:flex;align-items:center;gap:12px;z-index:9999;
+  animation:bslide 3.2s ease forwards;box-shadow:0 8px 40px rgba(247,201,72,.24);}
+@keyframes bslide{
+  0%{opacity:0;transform:translateX(-50%) translateY(54px);}
   14%{opacity:1;transform:translateX(-50%) translateY(0);}
   76%{opacity:1;transform:translateX(-50%) translateY(0);}
-  100%{opacity:0;transform:translateX(-50%) translateY(-26px);}
+  100%{opacity:0;transform:translateX(-50%) translateY(-24px);}
 }
-.bdg-popup .bpi{font-size:2.2rem;}
-.bdg-popup .bpt strong{display:block;font-size:.66rem;color:var(--accent1);text-transform:uppercase;letter-spacing:1px;}
-.bdg-popup .bpt span{font-family:'Baloo 2',cursive;font-size:1.02rem;font-weight:700;}
-.lu-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:8888;
+.bdgpop .bpi{font-size:2.1rem;}
+.bdgpop .bpt strong{display:block;font-size:.64rem;color:var(--g1);text-transform:uppercase;letter-spacing:1px;}
+.bdgpop .bpt span{font-family:'Baloo 2',cursive;font-size:1rem;font-weight:700;}
+
+.luovl{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:8888;
   display:flex;align-items:center;justify-content:center;animation:fadeIn .3s ease;}
 @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
-.lu-box{background:var(--card);border:3px solid var(--accent1);border-radius:24px;
-  padding:38px 34px;text-align:center;animation:pop .4s ease;
-  box-shadow:0 20px 60px rgba(247,201,72,.38);}
-.lu-num{font-family:'Baloo 2',cursive;font-size:3.8rem;font-weight:800;color:var(--accent1);
-  text-shadow:0 0 28px rgba(247,201,72,.55);}
+.lubox{background:var(--card);border:3px solid var(--g1);border-radius:24px;
+  padding:36px 32px;text-align:center;animation:pop .4s ease;
+  box-shadow:0 20px 60px rgba(247,201,72,.36);}
+.lunum{font-family:'Baloo 2',cursive;font-size:3.6rem;font-weight:900;color:var(--g1);}
+
+/* clue unlock popup */
+.clue-unlock-pop{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:8889;
+  display:flex;align-items:center;justify-content:center;animation:fadeIn .3s ease;}
+.cup-box{background:linear-gradient(135deg,#1a0830,#2d1060);border:3px solid var(--g5);
+  border-radius:24px;padding:36px 30px;text-align:center;max-width:420px;width:90%;
+  animation:pop .4s ease;box-shadow:0 20px 60px rgba(176,124,248,.5);}
+.cup-box .cup-icon{font-size:3.5rem;display:block;margin-bottom:12px;}
+.cup-box h2{font-family:'Baloo 2',cursive;font-size:1.4rem;color:var(--g5);margin-bottom:8px;}
+.cup-box p{font-size:.85rem;color:var(--muted);margin-bottom:16px;line-height:1.6;}
+.cup-clue{background:rgba(176,124,248,.15);border:2px solid rgba(176,124,248,.3);
+  border-radius:12px;padding:14px;font-size:1.05rem;font-weight:700;color:#d4aaff;
+  margin-bottom:18px;font-family:'Baloo 2',cursive;}
+
 .confetti-p{position:fixed;width:9px;height:9px;top:-10px;border-radius:2px;
   animation:cf-fall var(--dur,2s) ease-in var(--delay,0s) forwards;z-index:9999;pointer-events:none;}
 @keyframes cf-fall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
 
+/* ─── SECTION TITLES ─── */
+.sec-title{font-family:'Baloo 2',cursive;font-size:.9rem;font-weight:700;
+  color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;margin-top:18px;}
+
+/* ─── FOOTER ─── */
+footer{position:relative;z-index:1;background:#05070d;border-top:1px solid var(--border);
+  padding:18px 20px;text-align:center;font-size:.73rem;color:var(--muted);font-weight:600;
+  line-height:1.7;}
+footer span{color:var(--g3);}
+
+/* ─── RESPONSIVE ─── */
 @media(max-width:600px){
-  .world-grid{grid-template-columns:repeat(2,1fr);}
-  .opts-grid,.pic-grid,.match-grid{grid-template-columns:1fr 1fr;}
-  .big-word{font-size:2.1rem;}
-  .start-logo{font-size:2rem;}
+  .ogrid,.picgrid,.matchgrid{grid-template-columns:1fr 1fr;}
+  .map-section-title{font-size:1.1rem;}
 }
 </style>
 </head>
 <body>
-<div id="stars"></div>
 
-<!-- ═══════════════════════ STARTER PAGE ═══════════════════════ -->
-<div id="screen-start">
-  <div class="start-logo">🌟 PhonicsQuest</div>
-  <div class="start-sub">Your English Pronunciation Adventure Begins Here!</div>
-  <div class="start-card">
-    <label class="input-label" for="sname">👤 What is your name?</label>
-    <input class="name-input" id="sname" type="text"
-      placeholder="e.g. Somchai, Ploy, Jack…" maxlength="24" oninput="checkReady()">
-    <span class="start-sec">🎭 Choose Your Hero</span>
-    <div class="start-av-grid" id="sav-grid"></div>
-    <button class="confirm-btn" id="conf-btn" disabled onclick="doStart()">
-      🚀 Start My Adventure!
-    </button>
+<!-- ════════════════════════════════════════
+     ANIMATED SKY CANVAS
+════════════════════════════════════════ -->
+<canvas id="sky-canvas"></canvas>
+
+<!-- ════════════════════════════════════════
+     SCREEN 1 — INTRO VIDEO
+════════════════════════════════════════ -->
+<div id="scr-intro" class="screen active">
+  <div class="intro-logo-top">🌟 PhonicsQuest</div>
+  <video id="intro-video" autoplay muted playsinline loop
+    src="intro.mp4"
+    onerror="this.style.display='none';document.getElementById('video-fallback').style.display='flex'">
+  </video>
+  <!-- fallback if video not found -->
+  <div id="video-fallback" style="display:none;position:absolute;inset:0;background:linear-gradient(135deg,#07090f,#0d2040,#07090f);align-items:center;justify-content:center;flex-direction:column;gap:16px;">
+    <div style="font-size:5rem;">🌟</div>
+    <div style="font-family:'Baloo 2',cursive;font-size:2.2rem;font-weight:900;background:linear-gradient(135deg,#f7c948,#4ab3f4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">PhonicsQuest</div>
+    <div style="color:#6a82ab;font-size:1rem;">Your English Pronunciation Adventure</div>
   </div>
-  <div class="start-deco">
-    <div class="deco-chip">🎮 5 Worlds</div>
-    <div class="deco-chip">🏅 8 Badges</div>
-    <div class="deco-chip">⚡ XP & Levels</div>
-    <div class="deco-chip">🎤 Speaking Tasks</div>
-    <div class="deco-chip">✏️ Sentence Builder</div>
+  <div class="intro-overlay"></div>
+  <div class="intro-btns">
+    <button class="ibtn ibtn-skip" onclick="goTo('signup')">Skip →</button>
+    <button class="ibtn ibtn-next" onclick="goTo('signup')">▶ Start Adventure</button>
   </div>
 </div>
 
-<!-- ═══════════════════════ MAIN APP ═══════════════════════ -->
-<div id="app">
-  <div class="top-bar">
-    <div class="logo">🌟 Phonics<span>Quest</span></div>
+<!-- ════════════════════════════════════════
+     SCREEN 2 — SIGNUP
+════════════════════════════════════════ -->
+<div id="scr-signup" class="screen">
+  <div class="signup-hero">🌟 PhonicsQuest</div>
+  <div class="signup-tag">Create your explorer profile to begin!</div>
+  <div class="signup-card">
+    <label class="lbl" for="sname">👤 Your Name</label>
+    <input class="name-in" id="sname" type="text"
+      placeholder="e.g. Somchai, Ploy, Jack…" maxlength="24" oninput="chkReady()">
+    <span class="av-sec">🎭 Choose Your Hero</span>
+    <div class="av-grid" id="sav"></div>
+    <button class="start-btn" id="stbtn" disabled onclick="doStart()">
+      🚀 Begin My Sound Adventure!
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 3 — MAIN APP
+════════════════════════════════════════ -->
+<div id="scr-app" class="screen">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo">🌟 PhonicsQuest</div>
     <div class="hud">
-      <div class="hud-name" id="hud-name">Player</div>
-      <div class="xp-block">
-        <div class="xp-label">XP · <span id="xpn">0</span>/<span id="xpm">200</span></div>
-        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpf" style="width:0%"></div></div>
+      <div class="hud-name" id="hudname">Player</div>
+      <div class="xpw">
+        <div class="xpl">XP · <span id="xpn">0</span>/<span id="xpm">300</span></div>
+        <div class="xpbar"><div class="xpfill" id="xpf" style="width:0%"></div></div>
       </div>
-      <div class="level-badge" id="lvlbdg">Lv 1</div>
-      <div class="avatar-btn" id="avbtn">🐱</div>
+      <div class="lvlbdg" id="lvlb">Lv 1</div>
+      <div class="avbtn" id="avbtn" onclick="showPanel('avatar')">🐱</div>
     </div>
   </div>
+
+  <!-- TABS -->
   <div class="tabs">
-    <button class="tab active" onclick="goScreen('map')">🗺️ World Map</button>
-    <button class="tab" onclick="goScreen('avatar')">🎨 My Hero</button>
-    <button class="tab" onclick="goScreen('badges')">🏅 Badges</button>
+    <button class="tab active" onclick="showPanel('map')">🗺️ Road Map</button>
+    <button class="tab" onclick="showPanel('avatar')">🎨 My Hero</button>
+    <button class="tab" onclick="showPanel('badges')">🏅 Badges</button>
   </div>
-  <div id="s-map">
-    <div class="sec-title">📚 Choose Your Level</div>
-    <div class="world-grid" id="wgrid"></div>
+
+  <!-- MAP PANEL -->
+  <div id="pnl-map">
+
+    <!-- SHORT VOWELS ROAD -->
+    <div class="map-section-title" style="color:var(--g1);">🔤 Path 1: Short Vowels</div>
+    <div class="map-section-sub">Complete all missions to unlock Short Vowel Clue!</div>
+    <div class="roadmap-wrap" id="rm-short"></div>
+
+    <!-- LONG VOWELS ROAD -->
+    <div class="map-section-title" style="color:var(--g3);">🌊 Path 2: Long Vowels</div>
+    <div class="map-section-sub">Complete all missions to unlock Long Vowel Clue!</div>
+    <div class="roadmap-wrap" id="rm-long"></div>
+
+    <!-- FINAL MISSION -->
+    <div class="final-box" id="final-box">
+      <span class="final-lock-icon" id="ficon">🔮</span>
+      <h3>🏆 Final Mission — Speak to Your Teacher!</h3>
+      <p>Finish all levels to unlock secret clues. Then go present to your teacher in class!</p>
+      <ul class="clue-list" id="clue-list"></ul>
+    </div>
+
   </div>
-  <div id="s-game" style="display:none;">
-    <div class="game-header">
-      <button class="back-btn" onclick="goScreen('map')">← Back</button>
-      <div class="gtb"><h2 id="glvl">Level 1</h2><p id="gtsk">Task 1 of 6</p></div>
-      <div class="prog-dots" id="pdots"></div>
+
+  <!-- GAME PANEL -->
+  <div id="pnl-game">
+    <div class="ghdr">
+      <button class="back-btn" onclick="exitGame()">← Back</button>
+      <div class="gtb"><h2 id="glvl">Mission 1</h2><p id="gtsk">Task 1 of 6</p></div>
+      <div class="lives" id="lives-display"></div>
+      <div class="pdots" id="pdots"></div>
     </div>
     <div id="gc"></div>
   </div>
-  <div id="s-avatar" style="display:none;">
+
+  <!-- AVATAR PANEL -->
+  <div id="pnl-avatar">
     <div class="sec-title">🎭 Change Your Hero</div>
-    <div class="av-grid" id="av-grid"></div>
-    <div class="sec-title">⚡ Voice Effects</div>
-    <div class="ve-grid" id="ve-grid"></div>
+    <div class="av-grid-lg" id="av-grid-lg"></div>
     <div class="sec-title">✏️ Nickname</div>
     <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;">
-      <input id="nkinput" type="text" maxlength="24"
-        style="background:var(--card);border:2px solid var(--border);color:var(--text);
+      <input id="nkin" type="text" maxlength="24"
+        style="background:var(--card);border:2px solid var(--border);color:var(--txt);
           font-family:'Nunito',sans-serif;font-weight:700;font-size:.96rem;
-          padding:9px 15px;border-radius:99px;outline:none;width:205px;">
+          padding:9px 14px;border-radius:99px;outline:none;width:200px;">
       <button onclick="saveNick()"
-        style="background:var(--accent1);color:#1a0800;border:none;font-family:'Nunito',sans-serif;
+        style="background:var(--g1);color:#1a0800;border:none;font-family:'Nunito',sans-serif;
           font-weight:800;padding:9px 18px;border-radius:99px;cursor:pointer;">Save ✓</button>
     </div>
   </div>
-  <div id="s-badges" style="display:none;">
+
+  <!-- BADGES PANEL -->
+  <div id="pnl-badges">
     <div class="sec-title">🏅 My Badges</div>
     <div class="bdg-grid" id="bdg-grid"></div>
   </div>
-</div>
+
+  <footer>
+    Designed and created by <span>FL(EX), RELO Grantees 2025–2026</span> |
+    ThailandTESOL, <span>Embassy of USA</span> 🇺🇸
+  </footer>
+
+</div><!-- /scr-app -->
 
 <script>
-/* ─────────────────── STATE ─────────────────── */
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
 const S={
-  xp:0,level:1,
-  xpThr:[0,200,500,900,1400,2000],
-  avatar:'🐱',voiceEffect:'Normal',
-  nickname:'Player',
-  badges:[],done:{},
-  lvl:null,task:0,results:[],
+  xp:0,level:1,xpThr:[0,300,700,1200,1800,2600],
+  avatar:'🐱',nickname:'Player',
+  badges:[],done:{},       // done[missionId]={pass,total,stars}
+  curMission:null,task:0,results:[],
+  lives:3,maxLives:3,
   speakOk:0,streak:0,
-  waveIv:null,recTimeout:null,rapidIv:null
+  waveIv:null,recTO:null,rapidIv:null,
+  cluesUnlocked:[]
 };
 
-/* ─────────────────── DATA ─────────────────── */
+/* ══════════════════════════════════════════════
+   AVATARS & BADGES
+══════════════════════════════════════════════ */
 const AVATARS=[
   {e:'🐱',n:'Cat'},{e:'🐶',n:'Dog'},{e:'🐸',n:'Frog'},
   {e:'🦊',n:'Fox'},{e:'🐧',n:'Penguin'},{e:'🦋',n:'Butterfly'},
   {e:'🦁',n:'Lion'},{e:'🐬',n:'Dolphin'},{e:'🦄',n:'Unicorn'},
   {e:'🐙',n:'Octopus'},{e:'🦖',n:'Dino'},{e:'🤖',n:'Robot'}
 ];
-const VFX=[
-  {id:'Normal',lbl:'🗣️ Normal',lock:false},
-  {id:'Robot',lbl:'🤖 Robot Voice',lock:false},
-  {id:'Superhero',lbl:'🦸 Superhero',lock:false},
-  {id:'Alien',lbl:'👽 Alien',lock:true},
-  {id:'Echo',lbl:'🌀 Echo',lock:true}
-];
 const BADGES_DATA=[
-  {id:'first',icon:'👣',name:'First Step',desc:'Complete your first task'},
-  {id:'master',icon:'🎵',name:'Sound Master',desc:'5 correct answers in a row'},
+  {id:'first',icon:'👣',name:'First Step',desc:'Complete your first mission'},
+  {id:'master',icon:'🎵',name:'Sound Master',desc:'5 correct in a row'},
   {id:'rapid',icon:'⚡',name:'Fast Speaker',desc:'Complete a Rapid Challenge'},
-  {id:'voice',icon:'🎤',name:'Clear Voice',desc:'Complete 3 Speaking tasks'},
-  {id:'all5',icon:'🏆',name:'World Champion',desc:'Complete all 5 worlds'},
-  {id:'xp100',icon:'💰',name:'XP Collector',desc:'Earn 100 XP'},
-  {id:'robot',icon:'🤖',name:'Robot Fan',desc:'Try Robot Voice Effect'},
-  {id:'hero',icon:'🦸',name:'Super Hero',desc:'Try Superhero Voice Effect'}
+  {id:'voice',icon:'🎤',name:'Clear Voice',desc:'Complete 3 speaking tasks'},
+  {id:'short_done',icon:'🔤',name:'Vowel Explorer',desc:'Complete all Short Vowel missions'},
+  {id:'long_done',icon:'🌊',name:'Vowel Champion',desc:'Complete all Long Vowel missions'},
+  {id:'allclues',icon:'🔮',name:'Clue Hunter',desc:'Unlock both final clues'},
+  {id:'noerror',icon:'💎',name:'Diamond Voice',desc:'Complete a mission with no mistakes'},
+  {id:'perfectxp',icon:'🏆',name:'World Champion',desc:'Reach Level 5'}
 ];
 
-/* ─── WORLDS ─── */
-const WORLDS=[
-  /* ── L1 SHORT VOWELS ── */
-  {id:1,title:'Short Vowels',icon:'🔤',col:'#f7c948',sub:'/æ/ /ɛ/ /ɪ/ /ɒ/ /ʌ/',tasks:[
-    {t:'mc',ph:'/æ/',word:'cat',
-     q:'Which word has the short /æ/ sound — like in "cat"?',
-     opts:['cat','cup','coat','kite'],ans:0,
-     ok:"✅ Great! /æ/ is a short 'a' — cat, bat, hat! 🐱",
-     no:"❌ Not quite. /æ/ is the short 'a' sound — like cat, bat, hat. Try again!"},
-    {t:'mc',ph:'/ɛ/',word:'bed',
-     q:'Which word has the short /ɛ/ sound — like in "bed"?',
-     opts:['bad','bid','bed','bud'],ans:2,
-     ok:"✅ Perfect! /ɛ/ — the short 'e' in bed, red, pen!",
-     no:"❌ /ɛ/ is the short 'e' sound — listen to 'bed'. Try again!"},
-    {t:'pic',ph:'/ɪ/',word:'pig',
-     q:'Which picture shows a word with the short /ɪ/ sound?',
-     pics:[{e:'🐷',w:'pig',c:true},{e:'🍃',w:'leaf',c:false},{e:'🌞',w:'sun',c:false},{e:'🦆',w:'duck',c:false}],
-     ok:"✅ Yes! 'pig' /p/-/ɪ/-/g/ — short /ɪ/! Also: sit, big, tin! 🐷",
-     no:"❌ Look for /ɪ/ — a quick, short sound. Think: sit, pig, big, tin."},
-    {t:'mc',ph:'/ɒ/',word:'hot',
-     q:'Choose the word with the short /ɒ/ sound:',
-     opts:['hot','hit','hut','hat'],ans:0,
-     ok:"✅ Correct! /ɒ/ in 'hot' — a round, short 'o'! Also: dog, box, lot.",
-     no:"❌ /ɒ/ is the short 'o' — hot, dog, box. Try again!"},
-    {t:'spk',ph:'/ʌ/',word:'cup',
-     q:'Say this CVC word clearly:',tip:"Open mouth, short sound: /k/-/ʌ/-/p/",
-     ok:"✅ Excellent! Your /ʌ/ in 'cup' is clear! Also: sun, run, bus! 🏆",
-     no:"❌ Relax your jaw. The vowel is short and open — 'cup'. Try again!"},
-    {t:'sb',ph:'Short /æ/ sentence',
-     words:['The','cat','sat','on','a','mat'],target:'The cat sat on a mat',
-     ok:"✅ Amazing! Three /æ/ sounds: cat, sat, mat! 🎉"}
-  ]},
-  /* ── L2 DIGRAPHS ── */
-  {id:2,title:'Digraphs',icon:'🔡',col:'#4ab3f4',sub:'sh · ch · th · ph · wh',tasks:[
-    {t:'mc',ph:'sh /ʃ/',word:'ship',
-     q:'Which word starts with the "sh" /ʃ/ sound?',
-     opts:['ship','chip','sip','tip'],ans:0,
-     ok:"✅ Great! 'sh' → press lips forward like a whisper: shhh! 🚢",
-     no:"❌ 'sh' sounds like a whisper — shhhh. Not /s/, not /ch/. Try again!"},
-    {t:'rapid',ph:'sh/ch/th/ph words',
-     q:"⚡ Rapid! Tap ALL words that contain a digraph (sh, ch, th, ph):",
-     words:['fish','cat','chip','think','run','phone','dish','bat','lunch','graph'],
-     ans:[0,2,3,5,6,8,9],
-     ok:"✅ Brilliant! fish(sh), chip(ch), think(th), phone(ph), dish(sh), lunch(ch), graph(ph)! ⚡",
-     no:"❌ Digraph words: fish, chip, think, phone, dish, lunch, graph. Check again!"},
-    {t:'mc',ph:'ch /tʃ/',word:'chair',
-     q:'Which word has the "ch" /tʃ/ sound?',
-     opts:['share','care','chair','hair'],ans:2,
-     ok:"✅ Perfect! 'ch' sounds like a tiny sneeze — /tʃ/! Also: cheese, lunch. 🪑",
-     no:"❌ 'ch' → like 'church'. It's not the same as 'sh'. Try again!"},
-    {t:'pic',ph:'th /θ/',word:'thumb',
-     q:'Which picture\'s word starts with the "th" /θ/ sound?',
-     pics:[{e:'👍',w:'thumb',c:true},{e:'🐠',w:'fish',c:false},{e:'🍎',w:'apple',c:false},{e:'🎸',w:'guitar',c:false}],
-     ok:"✅ 'thumb' — tongue lightly between your teeth for 'th'! 👅",
-     no:"❌ For 'th': gently touch the tip of your tongue to your upper teeth. Think: think, thumb, bath."},
-    {t:'mc',ph:'ph /f/',word:'phone',
-     q:'The letters "ph" together make which sound?',
-     opts:['/p/ like "pen"','/f/ like "fun" ✓','/ph/ special','/b/ like "big"'],ans:1,
-     ok:"✅ Correct! 'ph' always = /f/ — phone, photo, elephant, alphabet! 📱",
-     no:"❌ 'ph' is NOT /p/ — it makes the /f/ sound! phone = /f/-/oʊ/-/n/"},
-    {t:'spk',ph:'th /θ/',word:'think',
-     q:'Say this — put your tongue between your teeth!',tip:"Tongue tip → between upper and lower teeth gently",
-     ok:"✅ Beautiful 'th'! Your tongue touched your teeth perfectly! 🌟",
-     no:"❌ For 'th': the tip of your tongue must lightly touch between your teeth. Try again!"}
-  ]},
-  /* ── L3 LONG VOWELS ── */
-  {id:3,title:'Long Vowels',icon:'🌊',col:'#4edc84',sub:'ai · ee · oa · ay · igh',tasks:[
-    {t:'mc',ph:'ai /eɪ/',word:'rain',
-     q:'Which word uses the "ai" pattern to make the /eɪ/ sound?',
-     opts:['ran','rain','rag','ram'],ans:1,
-     ok:"✅ Excellent! 'ai' → long /eɪ/. Also: train, pain, tail! ☔",
-     no:"❌ 'ai' = two vowels together making a long /eɪ/ sound — rain, train, pain."},
-    {t:'match',ph:'Long vowel spellings',
-     q:'Match each word to its vowel spelling pattern:',
-     pairs:[{l:'rain',r:'ai'},{l:'tree',r:'ee'},{l:'boat',r:'oa'},{l:'play',r:'ay'}],
-     ok:"✅ All matched! rain=ai, tree=ee, boat=oa, play=ay! 🗺️",
-     no:"❌ Try again — rain→ai, tree→ee, boat→oa, play→ay"},
-    {t:'mc',ph:'ee /iː/',word:'tree',
-     q:'Which word has the long /iː/ sound spelled "ee"?',
-     opts:['trip','tree','trick','track'],ans:1,
-     ok:"✅ Long /iː/ in 'tree' — hold it: treeeee! Also: see, green, feel! 🌳",
-     no:"❌ 'ee' makes a long sound — like see, tree, green. Try again!"},
-    {t:'pic',ph:'oa /oʊ/',word:'boat',
-     q:'Which picture has the "oa" /oʊ/ long vowel sound?',
-     pics:[{e:'⛵',w:'boat',c:true},{e:'🦇',w:'bat',c:false},{e:'🐝',w:'bee',c:false},{e:'📕',w:'book',c:false}],
-     ok:"✅ 'boat' — 'oa' = long /oʊ/! Also: coat, road, toad! ⛵",
-     no:"❌ 'oa' → long /oʊ/ sound: boat, coat, road, toad."},
-    {t:'spk',ph:'ay /eɪ/',word:'play',
-     q:'Say this word — stretch the vowel nice and long!',tip:"The vowel should be LONG — plaaay (/eɪ/)",
-     ok:"✅ Beautiful! Long 'ay' /eɪ/ — stretched perfectly! Also: day, say, stay! 🎯",
-     no:"❌ Stretch it more — 'plaaay'. Hold the vowel longer! /eɪ/"},
-    {t:'sb',ph:'Long vowels: ee, ai',
-     words:['I','see','a','green','tree','in','the','rain'],target:'I see a green tree in the rain',
-     ok:"✅ Perfect! 'see', 'green', 'tree' (ee) and 'rain' (ai) — all long vowels! 🌧️"}
-  ]},
-  /* ── L4 MINIMAL PAIRS ── */
-  {id:4,title:'Minimal Pairs',icon:'⚔️',col:'#f06a6a',sub:'ship/sheep · bit/beat · hat/hot',tasks:[
-    {t:'mc',ph:'/ɪ/ vs /iː/',word:'ship',
-     q:'⚔️ Battle! The word is "ship" — which card is correct?',
-     opts:['ship  (short /ɪ/)','sheep  (long /iː/)','shop  (short /ɒ/)','shape  (long /eɪ/)'],ans:0,
-     ok:"✅ Yes! 'ship' = short /ɪ/. 'sheep' = long /iː/. You heard the difference! ⚔️",
-     no:"❌ 'ship' /ʃɪp/ = SHORT vowel. 'sheep' /ʃiːp/ = LONG vowel. Listen carefully!"},
-    {t:'mc',ph:'/ɪ/ vs /iː/',word:'beat',
-     q:'⚔️ Which word has the LONGER vowel sound?',
-     opts:['bit  /bɪt/ short','beat  /biːt/ long ✓','bat  /bæt/','boot  /buːt/'],ans:1,
-     ok:"✅ 'beat' has the long /iː/ sound — beeeat! 🎵",
-     no:"❌ 'beat' /biːt/ has the LONG /iː/ — much longer than 'bit' /bɪt/!"},
-    {t:'match',ph:'Minimal pair partners',
-     q:'Match each word with its minimal pair partner:',
-     pairs:[{l:'ship',r:'sheep'},{l:'bit',r:'beat'},{l:'hat',r:'hot'},{l:'full',r:'fool'}],
-     ok:"✅ All pairs matched! ship↔sheep, bit↔beat, hat↔hot, full↔fool! 🏆",
-     no:"❌ Try again — ship↔sheep, bit↔beat, hat↔hot, full↔fool"},
-    {t:'pic',ph:'/æ/ vs /ɒ/',word:'hat',
-     q:'I say "hat" /hæt/ — which picture?',
-     pics:[{e:'🎩',w:'hat /æ/',c:true},{e:'🥵',w:'hot /ɒ/',c:false},{e:'🐱',w:'cat /æ/',c:false},{e:'📦',w:'box /ɒ/',c:false}],
-     ok:"✅ 'hat' /hæt/ — wide open mouth for /æ/! 🎩",
-     no:"❌ 'hat' /hæt/ — open mouth wide (like saying 'ahh'). 'hot' /hɒt/ is different!"},
-    {t:'spk',ph:'/iː/ LONG vowel',word:'sheep',
-     q:'Say this — make the vowel as LONG as possible!',tip:"Hold the /iː/ for 2 full seconds: 'sheeeeep'",
-     ok:"✅ Perfect long /iː/! Great contrast with 'ship'! 🐑",
-     no:"❌ Hold it much longer — 'sheeeeep'. The /iː/ in sheep is twice as long as /ɪ/ in ship!"},
-    {t:'rapid',ph:'Short vs Long vowels',
-     q:"⚡ Rapid! Tap ONLY the words with a SHORT vowel:",
-     words:['ship','sheep','bit','beat','hat','hot','full','fool','sit','seat'],
-     ans:[0,2,4,5,6,8],
-     ok:"✅ You found all the short vowels! ship/ɪ/, bit/ɪ/, hat/æ/, hot/ɒ/, full/ʊ/, sit/ɪ/! 🏅",
-     no:"❌ Short vowel words: ship(ɪ), bit(ɪ), hat(æ), hot(ɒ), full(ʊ), sit(ɪ)"}
-  ]},
-  /* ── L5 PROBLEM SOUNDS ── */
-  {id:5,title:'Problem Sounds',icon:'🎯',col:'#b07cf8',sub:'/r/ vs /l/ · /v/ vs /w/ · final sounds',tasks:[
-    {t:'mc',ph:'/r/ vs /l/',word:'rice',
-     q:'🍚 "rice" or "lice"? The word starts with /r/ — which is it?',
-     opts:['rice  /r/','lice  /l/','mice  /m/','dice  /d/'],ans:0,
-     ok:"✅ Great /r/ recognition! Curl your tongue tip slightly — /r/ doesn't touch the roof! 🍚",
-     no:"❌ /r/: curl tongue tip slightly — it does NOT touch anything. /l/: tongue tip touches the gum ridge behind your upper teeth."},
-    {t:'mc',ph:'/r/ vs /l/',word:'light',
-     q:'💡 "right" or "light"? Listen to the first sound:',
-     opts:['right  /r/','light  /l/ ✓','night  /n/','might  /m/'],ans:1,
-     ok:"✅ Excellent! /l/ in 'light' — tongue touches the gum ridge! 💡",
-     no:"❌ /l/ → tongue tip TOUCHES the gum ridge behind your upper front teeth. /r/ → tongue does NOT touch!"},
-    {t:'mc',ph:'/v/ vs /w/',word:'very',
-     q:'🦷 "very" — what is the correct first sound?',
-     opts:['/v/ — upper teeth on lower lip ✓','/w/ — round your lips only','/b/ — both lips together','/f/ — upper teeth on lower lip (voiceless)'],ans:0,
-     ok:"✅ Perfect /v/! Upper teeth lightly on lower lip — and add voice! 🦷",
-     no:"❌ /v/: your upper teeth must touch your lower lip (like /f/ but with voice added!). /w/ is just rounded lips with no tooth contact."},
-    {t:'pic',ph:'Final /t/ sound',word:'fast',
-     q:'Which word ends with a clear /t/ sound?',
-     pics:[{e:'💨',w:'fast /t/',c:true},{e:'🐶',w:'dog /g/',c:false},{e:'🎈',w:'red /d/',c:false},{e:'🌊',w:'wave /v/',c:false}],
-     ok:"✅ 'fast' /fæst/ — don't drop the final /t/! fas-T! 🎯",
-     no:"❌ 'fast' ends in /t/ — Thai learners often drop final consonants. Say every final sound clearly!"},
-    {t:'spk',ph:'/r/ curl + /v/ teeth',word:'very right',
-     q:'Say this phrase — two tricky sounds in a row!',tip:"/v/ first (teeth on lip), then /r/ (curl tongue, no touch)",
-     ok:"✅ Brilliant! /v/ in 'very' + /r/ in 'right' — you nailed both! 🏆",
-     no:"❌ Two sounds: /v/ in 'very' = teeth on lower lip. /r/ in 'right' = curl tongue slightly without touching anything."},
-    {t:'sb',ph:'/v/ and /r/ practice',
-     words:['The','very','red','rice','is','really','right'],target:'The very red rice is really right',
-     ok:"✅ Fantastic! /v/ in 'very', /r/ in 'rice', 'really', 'right' — you're a Sound Master! 🎯🏆"}
-  ]}
+/* ══════════════════════════════════════════════
+   MISSION DATA
+   Two paths: shortVowels (S1-S6) and longVowels (L1-L6)
+   Tasks use types: mc, pic, spk, rapid, match, sb, fill
+   NO big-word display for listen tasks — only emoji/phoneme clues
+══════════════════════════════════════════════ */
+
+/* Short vowel word banks (with emojis for clues) */
+const SV={
+  a:[{w:'cat',e:'🐱'},{w:'bat',e:'🦇'},{w:'hat',e:'🎩'},{w:'map',e:'🗺️'},{w:'fan',e:'💨'},{w:'bag',e:'👜'}],
+  e:[{w:'bed',e:'🛏️'},{w:'red',e:'🔴'},{w:'pen',e:'🖊️'},{w:'ten',e:'🔟'},{w:'web',e:'🕸️'},{w:'jet',e:'✈️'}],
+  i:[{w:'pig',e:'🐷'},{w:'sit',e:'🪑'},{w:'big',e:'📦'},{w:'lip',e:'💋'},{w:'tip',e:'💡'},{w:'win',e:'🏆'}],
+  o:[{w:'hot',e:'🔥'},{w:'dog',e:'🐶'},{w:'box',e:'📦'},{w:'pot',e:'🍯'},{w:'top',e:'⬆️'},{w:'fox',e:'🦊'}],
+  u:[{w:'cup',e:'☕'},{w:'sun',e:'☀️'},{w:'run',e:'🏃'},{w:'bus',e:'🚌'},{w:'bug',e:'🐛'},{w:'mud',e:'💧'}]
+};
+/* Long vowel word banks */
+const LV={
+  ai:[{w:'rain',e:'🌧️'},{w:'train',e:'🚂'},{w:'tail',e:'🐱'},{w:'sail',e:'⛵'},{w:'mail',e:'📬'},{w:'snail',e:'🐌'}],
+  ee:[{w:'tree',e:'🌳'},{w:'bee',e:'🐝'},{w:'feet',e:'👣'},{w:'seed',e:'🌱'},{w:'week',e:'📅'},{w:'deep',e:'🌊'}],
+  oa:[{w:'boat',e:'⛵'},{w:'coat',e:'🧥'},{w:'road',e:'🛣️'},{w:'toad',e:'🐸'},{w:'goat',e:'🐐'},{w:'foam',e:'🫧'}],
+  ay:[{w:'play',e:'🎮'},{w:'day',e:'☀️'},{w:'say',e:'💬'},{w:'stay',e:'⏳'},{w:'clay',e:'🏺'},{w:'spray',e:'💦'}],
+  igh:[{w:'light',e:'💡'},{w:'night',e:'🌙'},{w:'right',e:'✅'},{w:'tight',e:'🤜'},{w:'sight',e:'👁️'},{w:'might',e:'💪'}]
+};
+
+const MISSIONS=[
+  /* ── SHORT VOWEL MISSIONS ── */
+  {id:'s1',path:'short',num:1,title:'Mission 1: The /æ/ Cave',icon:'🏔️',col:'#f7c948',
+   sub:'Short A — /æ/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"Welcome, Explorer! In this cave you'll learn the short /æ/ sound — like in 'cat'. Listen carefully and use clues to find the right word!"},
+    {t:'mc', ph:'/æ/ short-a',
+     clueEmoji:'🐱',clueHint:'This animal says meow!',clueExtra:'It has a short /æ/ in its name.',
+     q:'🔊 Listen — which word has the /æ/ sound like the animal above?',
+     word:'cat',opts:['cat','cut','cot','kit'],ans:0,
+     ok:"✅ Yes! 'cat' /kæt/ — short /æ/ sound! Open your mouth wide!",
+     no:"❌ Not quite! /æ/ is the short 'a' sound — like the meow animal! Listen again."},
+    {t:'pic', ph:'/æ/ short-a',
+     q:'🔊 Listen — which picture\'s word has the /æ/ sound?',
+     word:'hat',
+     pics:[{e:'🎩',w:'hat /æ/',c:true},{e:'☕',w:'cup /ʌ/',c:false},{e:'🐝',w:'bee /iː/',c:false},{e:'🚌',w:'bus /ʌ/',c:false}],
+     ok:"✅ 'hat' /hæt/ — open your mouth wide for /æ/! Also: bat, cat, map!",
+     no:"❌ /æ/ is in 'hat' — not 'cup' or 'bus'. Those have different vowels!"},
+    {t:'obstacle', title:'⚠️ Obstacle! Letter Swap',
+     desc:"A sneaky monster swapped letters! Unscramble the /æ/ word — the clue is the emoji below.",
+     clueEmoji:'🗺️',clueHint:'You use this to find your way.',
+     word:'map',opts:['mop','map','mup','mip'],ans:1,
+     ok:"✅ 'map' /mæp/ — you beat the monster! 🗺️ Great /æ/ word!",
+     no:"❌ The monster tricked you! 'map' has /æ/ — not 'mop' (/ɒ/) or 'mup' (not a word)!"},
+    {t:'rapid', ph:'Short /æ/ words',
+     q:"⚡ Rapid Round! Tap ALL words with the short /æ/ sound:",
+     words:['cat','cup','hat','hot','map','mud','fan','fun','bat','bit'],
+     ans:[0,2,4,6,8],
+     ok:"✅ cat, hat, map, fan, bat — all have /æ/! You're fast! ⚡",
+     no:"❌ /æ/ words: cat, hat, map, fan, bat. Not cup(ʌ), hot(ɒ), mud(ʌ), fun(ʌ), bit(ɪ)!"},
+    {t:'spk', ph:'/æ/',word:'cat',
+     clueEmoji:'🐱',clueHint:'Say the name of this animal!',
+     q:'🎤 Now you try! Say the word shown by the clue:',
+     tip:"Open mouth, tongue low and flat: /k/-/æ/-/t/",
+     ok:"✅ Great /æ/! Your 'cat' is clear! 🐱",
+     no:"❌ Try again! Open your mouth wider — /kæt/. Short, flat vowel!"},
+    {t:'sb', ph:'/æ/ sentence',
+     words:['The','cat','sat','on','a','fat','mat'],target:'The cat sat on a fat mat',
+     clueEmoji:'🐱',clueHint:"Build a sentence about where the cat sat!",
+     ok:"✅ Amazing! cat, sat, fat, mat — FOUR /æ/ words in one sentence! 🏆"}
+   ]},
+
+  {id:'s2',path:'short',num:2,title:'Mission 2: The /ɛ/ Swamp',icon:'🌿',col:'#4edc84',
+   sub:'Short E — /ɛ/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"The /ɛ/ swamp! This short 'e' sound is in words like 'bed' and 'red'. Your mouth is half-open — not too wide, not too closed. Listen for clues!"},
+    {t:'mc', ph:'/ɛ/ short-e',
+     clueEmoji:'🛏️',clueHint:'You sleep on this at night.',
+     q:'🔊 Listen — which word matches this clue and has /ɛ/?',
+     word:'bed',opts:['bad','bid','bed','bud'],ans:2,
+     ok:"✅ 'bed' /bɛd/ — perfect short /ɛ/! Also: red, pen, ten!",
+     no:"❌ 'bad' has /æ/, 'bid' has /ɪ/, 'bud' has /ʌ/. 'bed' is /ɛ/!"},
+    {t:'pic', ph:'/ɛ/ short-e',
+     q:'🔊 Listen — which picture has the /ɛ/ sound?',word:'pen',
+     pics:[{e:'🖊️',w:'pen /ɛ/',c:true},{e:'🐷',w:'pig /ɪ/',c:false},{e:'☀️',w:'sun /ʌ/',c:false},{e:'🔥',w:'hot /ɒ/',c:false}],
+     ok:"✅ 'pen' /pɛn/ — short /ɛ/! You write with it! 🖊️",
+     no:"❌ 'pen' has /ɛ/. 'pig' has /ɪ/, 'sun' has /ʌ/, 'hot' has /ɒ/."},
+    {t:'match', ph:'Short /ɛ/ matching',
+     q:'Match the clue emoji to its /ɛ/ word:',
+     pairs:[{l:'🛏️',r:'bed'},{l:'🔴',r:'red'},{l:'🖊️',r:'pen'},{l:'🕸️',r:'web'}],
+     ok:"✅ All matched! bed, red, pen, web — all have short /ɛ/! 🌿",
+     no:"❌ bed=🛏️, red=🔴, pen=🖊️, web=🕸️ — try again!"},
+    {t:'obstacle', title:'⚠️ Obstacle! The Echo Cave',
+     desc:"The cave echoes wrong sounds! Which one truly has /ɛ/? Listen carefully!",
+     clueEmoji:'✈️',clueHint:'This flies very fast through the sky.',
+     word:'jet',opts:['jot','jut','jet','jit'],ans:2,
+     ok:"✅ 'jet' /dʒɛt/ — you escaped the echo cave! 🎉",
+     no:"❌ 'jet' has /ɛ/. 'jot'=/ɒ/, 'jut'=/ʌ/, 'jit' isn't a word!"},
+    {t:'rapid', ph:'Short /ɛ/ words',
+     q:"⚡ Rapid! Tap ALL words with the /ɛ/ sound:",
+     words:['bed','bid','red','rod','pen','pan','ten','tin','web','wob'],
+     ans:[0,2,4,6,8],
+     ok:"✅ bed, red, pen, ten, web — all /ɛ/! Superfast! ⚡",
+     no:"❌ /ɛ/ words: bed, red, pen, ten, web. Others have different vowels!"},
+    {t:'spk', ph:'/ɛ/',word:'red',
+     clueEmoji:'🔴',clueHint:'Say the colour of this circle!',
+     q:'🎤 Say the colour of this clue:',
+     tip:"Mouth half open, tongue mid-height: /r/-/ɛ/-/d/",
+     ok:"✅ Perfect 'red' — short /ɛ/ is clear! 🔴",
+     no:"❌ Try again! Half-open mouth for /ɛ/ — not too wide, not too narrow!"}
+   ]},
+
+  {id:'s3',path:'short',num:3,title:'Mission 3: The /ɪ/ Forest',icon:'🌲',col:'#4ab3f4',
+   sub:'Short I — /ɪ/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"Welcome to the /ɪ/ forest! This sound is short and small — like in 'sit' and 'pig'. Your mouth should be almost closed, slightly open at the corners!"},
+    {t:'mc', ph:'/ɪ/ short-i',
+     clueEmoji:'🐷',clueHint:'This pink farm animal loves mud.',
+     q:'🔊 Listen — which word matches this clue?',
+     word:'pig',opts:['peg','pig','pug','pog'],ans:1,
+     ok:"✅ 'pig' /pɪg/ — short /ɪ/, almost closed mouth! 🐷",
+     no:"❌ 'peg'=/ɛ/, 'pug'=/ʌ/, 'pog' isn't a word. 'pig' has /ɪ/!"},
+    {t:'pic', ph:'/ɪ/ short-i',
+     q:'🔊 Listen — which picture has the /ɪ/ sound?',word:'sit',
+     pics:[{e:'🪑',w:'sit /ɪ/',c:true},{e:'🐶',w:'dog /ɒ/',c:false},{e:'🧢',w:'cap /æ/',c:false},{e:'🚌',w:'bus /ʌ/',c:false}],
+     ok:"✅ 'sit' /sɪt/ — you sit on a chair! Short /ɪ/! 🪑",
+     no:"❌ 'sit' has /ɪ/. Others have /ɒ/, /æ/, and /ʌ/!"},
+    {t:'obstacle', title:'⚠️ Obstacle! Minimal Pair Minefield!',
+     desc:"Step carefully — /ɪ/ and /iː/ look similar but sound different! Pick the short /ɪ/ word!",
+     clueEmoji:'💡',clueHint:'A small pointed end — like at the top of a pencil.',
+     word:'tip',opts:['tip /ɪ/','teep','tape','type'],ans:0,
+     ok:"✅ 'tip' /tɪp/ — short /ɪ/. You dodged the /iː/ minefield! 💥",
+     no:"❌ Short /ɪ/ = 'tip'. The others are long vowels or wrong!"},
+    {t:'rapid', ph:'Short /ɪ/ words',
+     q:"⚡ Rapid! Tap ALL words with /ɪ/ sound:",
+     words:['sit','seat','big','beg','lip','leap','win','wine','tip','tape'],
+     ans:[0,2,4,6,8],
+     ok:"✅ sit, big, lip, win, tip — all short /ɪ/! Amazing! ⚡",
+     no:"❌ /ɪ/ words: sit, big, lip, win, tip. Others have long /iː/ or different vowels!"},
+    {t:'match', ph:'Short /ɪ/ matching',
+     q:'Match emoji clue to its /ɪ/ word:',
+     pairs:[{l:'🐷',r:'pig'},{l:'🪑',r:'sit'},{l:'💡',r:'tip'},{l:'🏆',r:'win'}],
+     ok:"✅ pig, sit, tip, win — all short /ɪ/! Forest cleared! 🌲",
+     no:"❌ pig=🐷, sit=🪑, tip=💡, win=🏆 — try again!"},
+    {t:'spk', ph:'/ɪ/',word:'big',
+     clueEmoji:'📦',clueHint:"Say the opposite of 'small' — this box is ___!",
+     q:"🎤 Complete the phrase: 'This box is ___'",
+     tip:"Almost closed mouth, corners slightly apart: /b/-/ɪ/-/g/",
+     ok:"✅ 'big' — short /ɪ/ perfectly! 📦",
+     no:"❌ Try again! Almost closed mouth: /bɪg/. Don't stretch the vowel!"}
+   ]},
+
+  {id:'s4',path:'short',num:4,title:'Mission 4: The /ɒ/ Volcano',icon:'🌋',col:'#f06a6a',
+   sub:'Short O — /ɒ/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"The volcano of /ɒ/! This hot short 'o' sound needs a rounded, open mouth — like when a doctor says 'say ahh!'. Words: hot, dog, box, pot!"},
+    {t:'mc', ph:'/ɒ/ short-o',
+     clueEmoji:'🔥',clueHint:'The opposite of cold — the volcano is very ___!',
+     q:'🔊 Listen — which word matches this clue?',
+     word:'hot',opts:['hot','hat','hit','hut'],ans:0,
+     ok:"✅ 'hot' /hɒt/ — round lips, open mouth for /ɒ/! 🔥",
+     no:"❌ 'hat'=/æ/, 'hit'=/ɪ/, 'hut'=/ʌ/. 'hot' has /ɒ/ — round your lips!"},
+    {t:'pic', ph:'/ɒ/ short-o',
+     q:'🔊 Listen — which picture has the /ɒ/ sound?',word:'dog',
+     pics:[{e:'🐶',w:'dog /ɒ/',c:true},{e:'🐛',w:'bug /ʌ/',c:false},{e:'🎩',w:'hat /æ/',c:false},{e:'🐷',w:'pig /ɪ/',c:false}],
+     ok:"✅ 'dog' /dɒg/ — rounded mouth for /ɒ/! 🐶",
+     no:"❌ 'dog' has /ɒ/. Bug=/ʌ/, hat=/æ/, pig=/ɪ/!"},
+    {t:'obstacle', title:'⚠️ Obstacle! Lava Jump — 4 Vowels!',
+     desc:"Jump over lava! Only the /ɒ/ word is safe. Others will burn you!",
+     clueEmoji:'📦',clueHint:'You put things inside this square container.',
+     word:'box',opts:['bax  /æ/','box  /ɒ/','bix  /ɪ/','bux  /ʌ/'],ans:1,
+     ok:"✅ 'box' /bɒks/ — you jumped the lava! Safe! 📦🌋",
+     no:"❌ Only 'box' /ɒ/ is safe! bax(/æ/), bix(/ɪ/), bux(/ʌ/) — all wrong!"},
+    {t:'rapid', ph:'Short /ɒ/ words',
+     q:"⚡ Rapid! Tap ALL words with /ɒ/ sound:",
+     words:['hot','hat','dog','dig','box','bus','pot','put','top','tip'],
+     ans:[0,2,4,6,8],
+     ok:"✅ hot, dog, box, pot, top — all /ɒ/! Volcano survived! 🌋",
+     no:"❌ /ɒ/ words: hot, dog, box, pot, top. Others have /æ/,/ɪ/,/ʌ/!"},
+    {t:'match', ph:'/ɒ/ matching',
+     q:'Match emoji to /ɒ/ word:',
+     pairs:[{l:'🔥',r:'hot'},{l:'🐶',r:'dog'},{l:'📦',r:'box'},{l:'🦊',r:'fox'}],
+     ok:"✅ hot, dog, box, fox — all /ɒ/! Volcano conquered! 🌋",
+     no:"❌ hot=🔥, dog=🐶, box=📦, fox=🦊 — try again!"},
+    {t:'spk', ph:'/ɒ/',word:'hot',
+     clueEmoji:'🔥',clueHint:"Say how the volcano feels — it's very ___!",
+     q:"🎤 Complete: 'The volcano is ___'",
+     tip:"Round your lips, open mouth: /h/-/ɒ/-/t/",
+     ok:"✅ 'hot' — beautiful /ɒ/! Round mouth perfectly! 🔥",
+     no:"❌ Round your lips and open wide: /hɒt/. Like saying 'awe'!"}
+   ]},
+
+  {id:'s5',path:'short',num:5,title:'Mission 5: The /ʌ/ Desert',icon:'🏜️',col:'#b07cf8',
+   sub:'Short U — /ʌ/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"Desert of /ʌ/! This sound is like a grunt — 'uh'. Your mouth is relaxed and slightly open. Words: cup, sun, run, bus, bug!"},
+    {t:'mc', ph:'/ʌ/ short-u',
+     clueEmoji:'☀️',clueHint:'It shines in the sky every day.',
+     q:'🔊 Listen — which word matches this clue?',
+     word:'sun',opts:['son/sun','sin','san','sen'],ans:0,
+     ok:"✅ 'sun' /sʌn/ — relaxed, open mouth for /ʌ/! ☀️",
+     no:"❌ 'sun' has /ʌ/. 'sin'=/ɪ/, 'san'=/æ/, 'sen'=/ɛ/ — relax your mouth!"},
+    {t:'pic', ph:'/ʌ/ short-u',
+     q:'🔊 Listen — which picture has /ʌ/?',word:'cup',
+     pics:[{e:'☕',w:'cup /ʌ/',c:true},{e:'🎩',w:'cap /æ/',c:false},{e:'🛏️',w:'bed /ɛ/',c:false},{e:'📦',w:'box /ɒ/',c:false}],
+     ok:"✅ 'cup' /kʌp/ — relaxed /ʌ/ sound! ☕",
+     no:"❌ 'cup' has /ʌ/. Cap=/æ/, bed=/ɛ/, box=/ɒ/."},
+    {t:'obstacle', title:'⚠️ Obstacle! Desert Mirage!',
+     desc:"Things aren't what they seem in the desert! Which word truly has /ʌ/? Don't be tricked!",
+     clueEmoji:'🚌',clueHint:'Many people ride this to school.',
+     word:'bus',opts:['bis','bas','bus','bos'],ans:2,
+     ok:"✅ 'bus' /bʌs/ — you saw through the mirage! 🚌",
+     no:"❌ Only 'bus' has /ʌ/! bis=/ɪ/, bas=/æ/, bos=/ɒ/!"},
+    {t:'rapid', ph:'Short /ʌ/ words',
+     q:"⚡ Rapid! Tap ALL /ʌ/ words:",
+     words:['cup','cap','sun','sin','run','ran','bus','bit','bug','bag'],
+     ans:[0,2,4,6,8],
+     ok:"✅ cup, sun, run, bus, bug — all /ʌ/! Desert crossed! 🏜️",
+     no:"❌ /ʌ/ words: cup, sun, run, bus, bug. Others have /æ/, /ɪ/!"},
+    {t:'sb', ph:'/ʌ/ sentence',
+     words:['The','sun','is','fun','but','a','bus','runs'],target:'The sun is fun but a bus runs',
+     clueEmoji:'☀️🚌',clueHint:"Build a sentence using the sun and a bus!",
+     ok:"✅ sun, fun, but, bus, runs — FIVE /ʌ/ words! You're unstoppable! 🏆"},
+    {t:'spk', ph:'/ʌ/',word:'run',
+     clueEmoji:'🏃',clueHint:"Say what this person is doing!",
+     q:"🎤 What is this person doing? Say the word!",
+     tip:"Relax completely, grunt slightly: /r/-/ʌ/-/n/",
+     ok:"✅ 'run' — short /ʌ/, effortless! You're a desert runner! 🏃",
+     no:"❌ Relax your mouth completely — /rʌn/. No lip rounding!"}
+   ]},
+
+  {id:'s6',path:'short',num:6,title:'Mission 6: The Vowel Arena',icon:'⚔️',col:'#f7c948',
+   sub:'All 5 Short Vowels — BOSS LEVEL!',lives:3,
+   tasks:[
+    {t:'intro',text:"BOSS LEVEL! 🏆 All 5 short vowels in one arena: /æ/ /ɛ/ /ɪ/ /ɒ/ /ʌ/. You've trained hard — now prove you know them all! Listen carefully to every clue!"},
+    {t:'mc', ph:'Which vowel?',
+     clueEmoji:'🎩',clueHint:'You wear this on your head.',
+     q:'🔊 Listen — which vowel sound is in this word?',
+     word:'hat',opts:['/æ/ like cat','/ɛ/ like bed','/ɪ/ like sit','/ɒ/ like hot'],ans:0,
+     ok:"✅ 'hat' /hæt/ — /æ/ like cat! Open wide! 🎩",
+     no:"❌ 'hat' has /æ/ — the wide open, flat sound like 'cat'."},
+    {t:'obstacle', title:'⚠️ BOSS OBSTACLE! Sound Maze',
+     desc:"Match the CORRECT vowel to each emoji clue! Maze activated — no peeking at words!",
+     clueEmoji:'🐶',clueHint:'This pet wags its tail.',
+     word:'dog',opts:['/æ/ cat','/ɛ/ bed','/ɪ/ sit','/ɒ/ hot'],ans:3,
+     ok:"✅ 'dog' has /ɒ/! You found the path in the Sound Maze! 🐶",
+     no:"❌ 'dog' has /ɒ/ — the rounded, open sound like 'hot'!"},
+    {t:'match', ph:'All 5 short vowels',
+     q:'Match each emoji clue to its vowel sound:',
+     pairs:[{l:'🐱 cat',r:'/æ/'},{l:'🛏️ bed',r:'/ɛ/'},{l:'🐷 pig',r:'/ɪ/'},{l:'🐶 dog',r:'/ɒ/'}],
+     ok:"✅ All vowels matched! You know all 5 short vowels! 🏆",
+     no:"❌ cat=/æ/, bed=/ɛ/, pig=/ɪ/, dog=/ɒ/ — try the maze again!"},
+    {t:'rapid', ph:'All short vowels',
+     q:"⚡ BOSS RAPID! Tap words with SHORT vowels only (not long!):",
+     words:['cat','cake','bed','bead','pig','pie','dog','doge','cup','cube'],
+     ans:[0,2,4,6,8],
+     ok:"✅ cat/æ/, bed/ɛ/, pig/ɪ/, dog/ɒ/, cup/ʌ/ — you beat the boss! 🏆",
+     no:"❌ Short vowels: cat(æ), bed(ɛ), pig(ɪ), dog(ɒ), cup(ʌ). Others are long!"},
+    {t:'spk', ph:'All short vowels',word:'top',
+     clueEmoji:'⬆️',clueHint:"The very highest point — the ___ of the mountain.",
+     q:"🎤 Say the word this clue describes:",
+     tip:"Round, open, short: /t/-/ɒ/-/p/",
+     ok:"✅ 'top' /tɒp/ — short /ɒ/ perfectly! Arena champion! 🏆",
+     no:"❌ Round your lips for /ɒ/: 'top'. Not 'tape' or 'tip'!"},
+    {t:'sb', ph:'Mixed short vowels',
+     words:['A','big','red','cat','sat','on','a','hot','box'],target:'A big red cat sat on a hot box',
+     clueEmoji:'🐱📦',clueHint:"Where did the big red cat sit? Build the sentence!",
+     ok:"✅ big(/ɪ/) red(/ɛ/) cat(/æ/) sat(/æ/) hot(/ɒ/) box(/ɒ/) — BOSS DEFEATED! 🏆🎉"}
+   ]},
+
+  /* ── LONG VOWEL MISSIONS ── */
+  {id:'l1',path:'long',num:1,title:'Mission 1: The /eɪ/ Sky Island',icon:'🏝️',col:'#f7c948',
+   sub:'Long A — ai, ay /eɪ/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"Float up to the Sky Island! The long /eɪ/ sound glides — hold it longer than short /æ/. Spellings: ai (rain) and ay (play). Listen for the glide!"},
+    {t:'mc', ph:'/eɪ/ ai/ay',
+     clueEmoji:'🌧️',clueHint:'Water falls from the sky on a cloudy day.',
+     q:'🔊 Listen — which word matches this clue?',
+     word:'rain',opts:['rain','ran','run','rin'],ans:0,
+     ok:"✅ 'rain' /reɪn/ — long /eɪ/ gliding sound! Hold it: raaaaain! ☔",
+     no:"❌ 'rain' has the long /eɪ/. 'ran' has short /æ/ — very different!"},
+    {t:'pic', ph:'/eɪ/ ay',
+     q:'🔊 Listen — which picture has the /eɪ/ sound?',word:'play',
+     pics:[{e:'🎮',w:'play /eɪ/',c:true},{e:'🐷',w:'pig /ɪ/',c:false},{e:'☀️',w:'sun /ʌ/',c:false},{e:'🐶',w:'dog /ɒ/',c:false}],
+     ok:"✅ 'play' /pleɪ/ — long /eɪ/ at the end! plaaaay! 🎮",
+     no:"❌ 'play' has /eɪ/. The others have short vowels!"},
+    {t:'obstacle', title:'⚠️ Sky Storm! Short vs Long /a/',
+     desc:"A storm mixes up /æ/ (short) and /eɪ/ (long)! Pick only the LONG /eɪ/ word!",
+     clueEmoji:'🚂',clueHint:'This vehicle runs on railway tracks.',
+     word:'train',opts:['tan /æ/','tin /ɪ/','train /eɪ/','ton /ɒ/'],ans:2,
+     ok:"✅ 'train' /treɪn/ — long /eɪ/! You flew through the storm! 🚂",
+     no:"❌ Only 'train' has the long /eɪ/! Others have short vowels."},
+    {t:'match', ph:'/eɪ/ spellings',
+     q:'Match the emoji to its long /eɪ/ word:',
+     pairs:[{l:'🌧️',r:'rain'},{l:'🚂',r:'train'},{l:'🎮',r:'play'},{l:'☀️',r:'day'}],
+     ok:"✅ rain, train, play, day — all long /eɪ/! Sky island conquered! 🏝️",
+     no:"❌ rain=🌧️, train=🚂, play=🎮, day=☀️ — try again!"},
+    {t:'rapid', ph:'Long /eɪ/ words',
+     q:"⚡ Rapid! Tap ONLY long /eɪ/ words:",
+     words:['rain','ran','play','plan','day','dad','train','tan','say','sat'],
+     ans:[0,2,4,6,8],
+     ok:"✅ rain, play, day, train, say — all /eɪ/! Cloud-fast! ⚡",
+     no:"❌ /eɪ/ words: rain, play, day, train, say. Others have short /æ/!"},
+    {t:'spk', ph:'/eɪ/',word:'play',
+     clueEmoji:'🎮',clueHint:"What kids love to do after school!",
+     q:"🎤 Say what this emoji represents — hold the vowel!",
+     tip:"Glide from /e/ to /ɪ/ — hold it: plaaaay",
+     ok:"✅ Beautiful /eɪ/ glide! Your 'play' sounds natural! 🎮",
+     no:"❌ Hold the vowel longer — 'plaaaay'. It glides, don't cut it short!"}
+   ]},
+
+  {id:'l2',path:'long',num:2,title:'Mission 2: The /iː/ Deep Sea',icon:'🌊',col:'#4ab3f4',
+   sub:'Long E — ee, ea /iː/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"Dive into the /iː/ Deep Sea! This sound is long and stretched — like a smile! Spellings: ee (tree, bee) and ea (sea, leaf). Stretchhh it!"},
+    {t:'mc', ph:'/iː/ ee/ea',
+     clueEmoji:'🌳',clueHint:'A tall plant with branches and leaves.',
+     q:'🔊 Listen — which word matches this clue?',
+     word:'tree',opts:['tree','trip','tray','try'],ans:0,
+     ok:"✅ 'tree' /triː/ — long /iː/, smile wide! 🌳 Also: bee, see, feel!",
+     no:"❌ 'tree' has long /iː/. 'trip'=/ɪ/ (short), 'tray'=/eɪ/ — different!"},
+    {t:'pic', ph:'/iː/ ee',
+     q:'🔊 Listen — which picture has the /iː/ sound?',word:'bee',
+     pics:[{e:'🐝',w:'bee /iː/',c:true},{e:'📦',w:'box /ɒ/',c:false},{e:'🎩',w:'hat /æ/',c:false},{e:'🏃',w:'run /ʌ/',c:false}],
+     ok:"✅ 'bee' /biː/ — hold the smile and stretch: beeee! 🐝",
+     no:"❌ 'bee' has /iː/. Box=/ɒ/, hat=/æ/, run=/ʌ/ — all short!"},
+    {t:'obstacle', title:'⚠️ Deep Sea Pressure! Short /ɪ/ vs Long /iː/',
+     desc:"The pressure is high! /ɪ/ and /iː/ sound VERY similar. Pick the LONG /iː/ word!",
+     clueEmoji:'👣',clueHint:'You walk on these — at the bottom of your legs.',
+     word:'feet',opts:['fit /ɪ/','feet /iː/','fat /æ/','fut'],ans:1,
+     ok:"✅ 'feet' /fiːt/ — long /iː/! You resisted the pressure! 👣",
+     no:"❌ 'feet' = long /iː/. 'fit' = short /ɪ/. They sound similar — hold /iː/ longer!"},
+    {t:'match', ph:'/iː/ words',
+     q:'Match emoji to its long /iː/ word:',
+     pairs:[{l:'🌳',r:'tree'},{l:'🐝',r:'bee'},{l:'👣',r:'feet'},{l:'🌱',r:'seed'}],
+     ok:"✅ tree, bee, feet, seed — all long /iː/! Deep sea explored! 🌊",
+     no:"❌ tree=🌳, bee=🐝, feet=👣, seed=🌱 — try again!"},
+    {t:'rapid', ph:'Long /iː/ words',
+     q:"⚡ Rapid! Tap ONLY long /iː/ words:",
+     words:['tree','trip','bee','bit','feet','fit','seed','sit','week','wick'],
+     ans:[0,2,4,6,8],
+     ok:"✅ tree, bee, feet, seed, week — all long /iː/! Deep diver! ⚡",
+     no:"❌ /iː/ words: tree, bee, feet, seed, week. Others have short /ɪ/!"},
+    {t:'spk', ph:'/iː/',word:'tree',
+     clueEmoji:'🌳',clueHint:"Name this tall plant that grows in forests!",
+     q:"🎤 Name this clue — stretch the vowel!",
+     tip:"Wide smile, stretch it long: /t/-/riː/. Hold the /iː/!",
+     ok:"✅ 'tree' — long /iː/ stretched beautifully! 🌳",
+     no:"❌ Stretch more — treeeee. Your /iː/ should be at least twice as long as /ɪ/!"}
+   ]},
+
+  {id:'l3',path:'long',num:3,title:'Mission 3: The /oʊ/ Mountain',icon:'⛰️',col:'#4edc84',
+   sub:'Long O — oa, ow /oʊ/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"Climb the /oʊ/ Mountain! This sound rounds your lips and glides — from 'oh' to a small 'oo'. Spellings: oa (boat) and ow (snow, low). Round and glide!"},
+    {t:'mc', ph:'/oʊ/ oa',
+     clueEmoji:'⛵',clueHint:'This floats on water with a sail.',
+     q:'🔊 Listen — which word matches this clue?',
+     word:'boat',opts:['boat','bat','bit','but'],ans:0,
+     ok:"✅ 'boat' /boʊt/ — round lips glide to /ʊ/! Also: coat, road, toad! ⛵",
+     no:"❌ 'boat' has long /oʊ/. 'bat'=/æ/, 'bit'=/ɪ/, 'but'=/ʌ/ — all short!"},
+    {t:'pic', ph:'/oʊ/ oa/ow',
+     q:'🔊 Listen — which picture has /oʊ/?',word:'coat',
+     pics:[{e:'🧥',w:'coat /oʊ/',c:true},{e:'🐱',w:'cat /æ/',c:false},{e:'☕',w:'cup /ʌ/',c:false},{e:'🐷',w:'pig /ɪ/',c:false}],
+     ok:"✅ 'coat' /koʊt/ — long /oʊ/, round your lips! 🧥",
+     no:"❌ 'coat' has /oʊ/. Cat=/æ/, cup=/ʌ/, pig=/ɪ/ — all short!"},
+    {t:'obstacle', title:'⚠️ Mountain Wind! /ɒ/ vs /oʊ/',
+     desc:"Strong winds mix up short /ɒ/ and long /oʊ/! Pick the LONG one!",
+     clueEmoji:'🐸',clueHint:'A green jumping amphibian that lives near ponds.',
+     word:'toad',opts:['tod /ɒ/','toad /oʊ/','tid /ɪ/','tud /ʌ/'],ans:1,
+     ok:"✅ 'toad' /toʊd/ — long /oʊ/! You climbed through the wind! 🐸",
+     no:"❌ 'toad' has long /oʊ/. 'tod' would be short /ɒ/ — hear the difference!"},
+    {t:'match', ph:'/oʊ/ words',
+     q:'Match emoji to its long /oʊ/ word:',
+     pairs:[{l:'⛵',r:'boat'},{l:'🧥',r:'coat'},{l:'🛣️',r:'road'},{l:'🐸',r:'toad'}],
+     ok:"✅ boat, coat, road, toad — all /oʊ/! Mountain summit! ⛰️",
+     no:"❌ boat=⛵, coat=🧥, road=🛣️, toad=🐸 — try again!"},
+    {t:'rapid', ph:'Long /oʊ/ words',
+     q:"⚡ Rapid! Tap ONLY /oʊ/ words:",
+     words:['boat','bat','coat','cat','road','rod','toad','top','goat','got'],
+     ans:[0,2,4,6,8],
+     ok:"✅ boat, coat, road, toad, goat — all long /oʊ/! Summit reached! ⚡",
+     no:"❌ /oʊ/ words: boat, coat, road, toad, goat. Others have /æ/, /ɒ/!"},
+    {t:'spk', ph:'/oʊ/',word:'road',
+     clueEmoji:'🛣️',clueHint:"Cars drive on this. Say its name!",
+     q:"🎤 Name this clue — round your lips!",
+     tip:"Round lips, glide: /r/-/oʊ/-/d/. Feel the lip rounding!",
+     ok:"✅ 'road' — beautiful /oʊ/ glide! Mountain conquered! ⛰️",
+     no:"❌ Round your lips and glide: /roʊd/. Don't keep lips flat!"}
+   ]},
+
+  {id:'l4',path:'long',num:4,title:'Mission 4: The /aɪ/ Starfield',icon:'⭐',col:'#b07cf8',
+   sub:'Long I — igh, i_e /aɪ/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"Reach for the stars with /aɪ/! This long 'i' sound is a diphthong — it glides from /a/ to /ɪ/. Spellings: igh (light, night) and i_e (like, time). Listen to the glide!"},
+    {t:'mc', ph:'/aɪ/ igh',
+     clueEmoji:'💡',clueHint:'It glows in the dark and helps you see.',
+     q:'🔊 Listen — which word matches this clue?',
+     word:'light',opts:['light','lit','let','lot'],ans:0,
+     ok:"✅ 'light' /laɪt/ — /aɪ/ glides from /a/ to /ɪ/! 💡",
+     no:"❌ 'light' has /aɪ/. 'lit'=/ɪ/, 'let'=/ɛ/, 'lot'=/ɒ/ — all short!"},
+    {t:'pic', ph:'/aɪ/ igh',
+     q:'🔊 Listen — which picture has /aɪ/?',word:'night',
+     pics:[{e:'🌙',w:'night /aɪ/',c:true},{e:'🐝',w:'bee /iː/',c:false},{e:'🚌',w:'bus /ʌ/',c:false},{e:'🔥',w:'hot /ɒ/',c:false}],
+     ok:"✅ 'night' /naɪt/ — long /aɪ/ diphthong! 🌙",
+     no:"❌ 'night' has /aɪ/. Bee=/iː/, bus=/ʌ/, hot=/ɒ/!"},
+    {t:'obstacle', title:'⚠️ Meteor Shower! /ɪ/ vs /aɪ/',
+     desc:"Meteors of /ɪ/ are falling! Only the /aɪ/ words are safe shields!",
+     clueEmoji:'✅',clueHint:"The direction on the right — it means correct!",
+     word:'right',opts:['rit /ɪ/','right /aɪ/','ret /ɛ/','rot /ɒ/'],ans:1,
+     ok:"✅ 'right' /raɪt/ — your shield held! Meteor blocked! ✅",
+     no:"❌ 'right' has /aɪ/. Don't confuse with 'rit'(/ɪ/) — it's not even a word!"},
+    {t:'match', ph:'/aɪ/ words',
+     q:'Match emoji to long /aɪ/ word:',
+     pairs:[{l:'💡',r:'light'},{l:'🌙',r:'night'},{l:'✅',r:'right'},{l:'💪',r:'might'}],
+     ok:"✅ light, night, right, might — all /aɪ/! Star navigator! ⭐",
+     no:"❌ light=💡, night=🌙, right=✅, might=💪 — try again!"},
+    {t:'rapid', ph:'Long /aɪ/ words',
+     q:"⚡ Rapid! Tap ONLY /aɪ/ words:",
+     words:['light','lit','night','nit','right','rit','sight','sit','might','mit'],
+     ans:[0,2,4,6,8],
+     ok:"✅ light, night, right, sight, might — all /aɪ/! Shooting star! ⚡",
+     no:"❌ /aɪ/ words: light, night, right, sight, might. Others have short /ɪ/!"},
+    {t:'spk', ph:'/aɪ/',word:'night',
+     clueEmoji:'🌙',clueHint:"The time when it's dark and stars appear!",
+     q:"🎤 Name this time of day from the clue!",
+     tip:"Glide: start with open /a/, move to /ɪ/ — /naɪt/",
+     ok:"✅ 'night' — gorgeous /aɪ/ glide! You're a star! 🌙⭐",
+     no:"❌ Feel the glide: /naɪt/. Start open, close toward /ɪ/. Don't keep it short!"}
+   ]},
+
+  {id:'l5',path:'long',num:5,title:'Mission 5: The /uː/ Ice Palace',icon:'❄️',col:'#4ab3f4',
+   sub:'Long U — oo, ue /uː/ sound',lives:3,
+   tasks:[
+    {t:'intro',text:"Enter the Ice Palace of /uː/! Tight, forward lips, long sound. Spellings: oo (moon, food) and ue (blue, clue). Round your lips and push them forward!"},
+    {t:'mc', ph:'/uː/ oo',
+     clueEmoji:'🌕',clueHint:'It glows in the sky at night — big and round.',
+     q:'🔊 Listen — which word matches this clue?',
+     word:'moon',opts:['moon','man','men','min'],ans:0,
+     ok:"✅ 'moon' /muːn/ — tight forward lips for /uː/! 🌕",
+     no:"❌ 'moon' has /uː/. 'man'=/æ/, 'men'=/ɛ/, 'min'=/ɪ/ — all short!"},
+    {t:'pic', ph:'/uː/ oo',
+     q:'🔊 Listen — which picture has /uː/?',word:'food',
+     pics:[{e:'🍎',w:'food /uː/',c:true},{e:'🎩',w:'hat /æ/',c:false},{e:'🐷',w:'pig /ɪ/',c:false},{e:'🔥',w:'hot /ɒ/',c:false}],
+     ok:"✅ 'food' /fuːd/ — tight lips forward for /uː/! 🍎",
+     no:"❌ 'food' has /uː/. Hat=/æ/, pig=/ɪ/, hot=/ɒ/ — all different!"},
+    {t:'obstacle', title:'⚠️ Ice Crack! /ʊ/ vs /uː/',
+     desc:"The ice has two vowels hidden: short /ʊ/ (as in 'book') and long /uː/. Pick the LONG /uː/!",
+     clueEmoji:'🔵',clueHint:'This colour is the colour of the sky and ocean.',
+     word:'blue',opts:['book /ʊ/','bull /ʊ/','blue /uː/','boot /uː/'],ans:2,
+     ok:"✅ 'blue' /bluː/ — long /uː/! Ice palace safe! 🔵",
+     no:"❌ 'blue' has the long /uː/. 'book'/'bull' have short /ʊ/ — slightly different!"},
+    {t:'match', ph:'/uː/ words',
+     q:'Match emoji to long /uː/ word:',
+     pairs:[{l:'🌕',r:'moon'},{l:'🍎',r:'food'},{l:'🔵',r:'blue'},{l:'📅',r:'soon'}],
+     ok:"✅ moon, food, blue, soon — all /uː/! Ice palace conquered! ❄️",
+     no:"❌ moon=🌕, food=🍎, blue=🔵, soon=📅 — try again!"},
+    {t:'rapid', ph:'Long /uː/ words',
+     q:"⚡ Rapid! Tap ONLY /uː/ words:",
+     words:['moon','man','food','fed','blue','bad','soon','sun','cool','cup'],
+     ans:[0,2,4,6,8],
+     ok:"✅ moon, food, blue, soon, cool — all /uː/! Ice champion! ⚡",
+     no:"❌ /uː/ words: moon, food, blue, soon, cool. Others have short vowels!"},
+    {t:'spk', ph:'/uː/',word:'cool',
+     clueEmoji:'❄️',clueHint:"The opposite of warm — the ice palace is very ___!",
+     q:"🎤 Complete: 'The ice palace is ___'",
+     tip:"Tight forward lips, long sound: /k/-/uː/-/l/",
+     ok:"✅ 'cool' — tight /uː/ perfectly! You're ice cool! ❄️",
+     no:"❌ Push lips forward more: /kuːl/. Tight, forward, long!"}
+   ]},
+
+  {id:'l6',path:'long',num:6,title:'Mission 6: The Vowel Galaxy',icon:'🌌',col:'#f7c948',
+   sub:'All Long Vowels — BOSS LEVEL!',lives:3,
+   tasks:[
+    {t:'intro',text:"GALAXY BOSS LEVEL! 🌌 All long vowels: /eɪ/ /iː/ /oʊ/ /aɪ/ /uː/. You've explored 5 worlds — now prove you command them all! The galaxy awaits!"},
+    {t:'mc', ph:'Which long vowel?',
+     clueEmoji:'⛵',clueHint:'It floats on water.',
+     q:'🔊 Listen — which long vowel sound is in this word?',
+     word:'boat',opts:['/eɪ/ rain','/iː/ tree','/oʊ/ boat','/aɪ/ night'],ans:2,
+     ok:"✅ 'boat' has /oʊ/ — round lip glide! 🌌",
+     no:"❌ 'boat' /boʊt/ has /oʊ/ — not /eɪ/, /iː/, or /aɪ/!"},
+    {t:'obstacle', title:'⚠️ GALAXY BOSS! Mixed Vowel Nebula',
+     desc:"All short and long vowels swirl together! Find ONLY the long /iː/ word!",
+     clueEmoji:'🐝',clueHint:'A flying insect that makes honey.',
+     word:'bee',opts:['bee /iː/','bay /eɪ/','bow /oʊ/','buy /aɪ/'],ans:0,
+     ok:"✅ 'bee' /biː/ — long /iː/! You navigated the nebula! 🐝🌌",
+     no:"❌ 'bee' has /iː/. 'bay'=/eɪ/, 'bow'=/oʊ/, 'buy'=/aɪ/ — all different!"},
+    {t:'match', ph:'All long vowels',
+     q:'Match emoji to its long vowel sound:',
+     pairs:[{l:'🌧️ rain',r:'/eɪ/'},{l:'🌳 tree',r:'/iː/'},{l:'⛵ boat',r:'/oʊ/'},{l:'💡 light',r:'/aɪ/'}],
+     ok:"✅ rain/eɪ/, tree/iː/, boat/oʊ/, light/aɪ/ — Galaxy Master! 🌌",
+     no:"❌ rain=/eɪ/, tree=/iː/, boat=/oʊ/, light=/aɪ/ — try again!"},
+    {t:'rapid', ph:'Long vowels only',
+     q:"⚡ GALAXY RAPID! Tap ONLY long vowel words:",
+     words:['rain','ran','tree','trip','boat','bat','light','lit','moon','man'],
+     ans:[0,2,4,6,8],
+     ok:"✅ rain/eɪ/ tree/iː/ boat/oʊ/ light/aɪ/ moon/uː/ — GALAXY CONQUERED! 🌌🏆",
+     no:"❌ Long vowels: rain(eɪ), tree(iː), boat(oʊ), light(aɪ), moon(uː)!"},
+    {t:'spk', ph:'Long /eɪ/',word:'train',
+     clueEmoji:'🚂',clueHint:"This vehicle travels on rails across the country!",
+     q:"🎤 Name this vehicle from the clue — hold the vowel!",
+     tip:"Glide /eɪ/: /tr/-/eɪ/-/n/. Like saying 'eh-ee' quickly!",
+     ok:"✅ 'train' — beautiful /eɪ/ glide! Galaxy champion! 🚂🌌",
+     no:"❌ Hold the glide: /treɪn/. Start with /e/ and slide to /ɪ/!"},
+    {t:'sb', ph:'Mixed long vowels',
+     words:['The','train','and','a','bee','float','by','the','light'],target:'The train and a bee float by the light',
+     clueEmoji:'🚂🐝💡',clueHint:"A sentence with /eɪ/, /iː/, /oʊ/, and /aɪ/!",
+     ok:"✅ train/eɪ/ bee/iː/ float/oʊ/ light/aɪ/ — FOUR long vowels! GALAXY DEFEATED! 🌌🏆🎉"}
+   ]}
 ];
 
-/* ─────────────────── STARS ─────────────────── */
-(()=>{
-  const c=document.getElementById('stars');
-  for(let i=0;i<90;i++){
-    const s=document.createElement('div');s.className='star';
-    const z=Math.random()*2.4+.5;
-    s.style.cssText=`width:${z}px;height:${z}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+2).toFixed(1)}s;animation-delay:${(Math.random()*4).toFixed(1)}s`;
-    c.appendChild(s);
+/* ══════════════════════════════════════════════
+   FINAL MISSION CLUES
+══════════════════════════════════════════════ */
+const FINAL_CLUES=[
+  {id:'short_clue',needs:'short_done',
+   text:"🔤 Short Vowel Clue: Say these 5 words clearly to your teacher — cat /æ/, bed /ɛ/, pig /ɪ/, dog /ɒ/, cup /ʌ/ — and explain which vowel sound each one has!"},
+  {id:'long_clue',needs:'long_done',
+   text:"🌊 Long Vowel Clue: Read this sentence to your teacher: 'The train and a bee float by the light of the moon.' — Tell them which long vowel pattern each highlighted word uses!"}
+];
+
+/* ══════════════════════════════════════════════
+   ANIMATED SKY BACKGROUND
+══════════════════════════════════════════════ */
+(function(){
+  const canvas=document.getElementById('sky-canvas');
+  const ctx=canvas.getContext('2d');
+  let W,H,stars=[],shooters=[];
+  function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+
+  // stars
+  for(let i=0;i<180;i++) stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.5+.3,a:Math.random(),da:(Math.random()*.012+.004)*(Math.random()<.5?1:-1)});
+
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // gradient sky
+    const grd=ctx.createLinearGradient(0,0,0,H);
+    grd.addColorStop(0,'#030614');grd.addColorStop(.5,'#050c22');grd.addColorStop(1,'#07090f');
+    ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+
+    // nebula blobs
+    const t=frame*.003;
+    [[.15,.2,'#1a2a6c',.07],[.75,.35,'#4a1060',.06],[.5,.7,'#0a2a1a',.05]].forEach(([fx,fy,c,a])=>{
+      const grd2=ctx.createRadialGradient(W*fx+Math.sin(t)*30,H*fy+Math.cos(t*.7)*20,0,W*fx,H*fy,W*.35);
+      grd2.addColorStop(0,c.replace(')',`,${a})`).replace('#','rgba(').replace(/(..)(..)(..)$/,(_,r,g,b)=>`${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)}`));
+      // simplified: just draw solid circle with low alpha
+      ctx.save();ctx.globalAlpha=a*.8;ctx.fillStyle=c;ctx.beginPath();ctx.arc(W*fx+Math.sin(t)*30,H*fy+Math.cos(t*.7)*20,W*.28,0,Math.PI*2);ctx.fill();ctx.restore();
+    });
+
+    // twinkling stars
+    stars.forEach(s=>{
+      s.a+=s.da;if(s.a<0||s.a>1)s.da*=-1;
+      ctx.save();ctx.globalAlpha=s.a*.85;
+      ctx.fillStyle='#ffffff';ctx.beginPath();
+      ctx.arc(s.x*W,s.y*H,s.r,0,Math.PI*2);ctx.fill();ctx.restore();
+    });
+
+    // shooting stars
+    if(Math.random()<.006&&shooters.length<3){
+      shooters.push({x:Math.random()*W,y:Math.random()*H*.4,vx:8+Math.random()*6,vy:3+Math.random()*3,life:1});
+    }
+    shooters=shooters.filter(s=>s.life>0);
+    shooters.forEach(s=>{
+      ctx.save();ctx.globalAlpha=s.life;
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.vx*8,s.y-s.vy*8);ctx.stroke();
+      ctx.restore();s.x+=s.vx;s.y+=s.vy;s.life-=.04;
+    });
+
+    frame++;requestAnimationFrame(draw);
   }
+  draw();
 })();
 
-/* ─────────────────── STARTER ─────────────────── */
-(()=>{
-  const g=document.getElementById('sav-grid');
+/* ══════════════════════════════════════════════
+   SCREEN NAVIGATION
+══════════════════════════════════════════════ */
+function goTo(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  if(screen==='signup'){document.getElementById('scr-signup').classList.add('active');buildSignupAvatars();}
+  else if(screen==='app'){document.getElementById('scr-app').classList.add('active');showPanel('map');}
+}
+function showPanel(p){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['map','avatar','badges'][i]===p));
+  document.getElementById('pnl-map').style.display=p==='map'?'block':'none';
+  document.getElementById('pnl-game').style.display=p==='game'?'block':'none';
+  document.getElementById('pnl-avatar').style.display=p==='avatar'?'block':'none';
+  document.getElementById('pnl-badges').style.display=p==='badges'?'block':'none';
+  if(p==='map'){renderRoadmaps();renderFinalBox();}
+  if(p==='avatar')renderAvatarPanel();
+  if(p==='badges')renderBadges();
+}
+
+/* ══════════════════════════════════════════════
+   SIGNUP
+══════════════════════════════════════════════ */
+function buildSignupAvatars(){
+  const g=document.getElementById('sav');g.innerHTML='';
   AVATARS.forEach(av=>{
-    const d=document.createElement('div');d.className='sa-item'+(av.e===S.avatar?' selected':'');
-    d.innerHTML=`<span class="sa-emoji">${av.e}</span><div class="sa-name">${av.n}</div>`;
-    d.onclick=()=>{S.avatar=av.e;document.querySelectorAll('.sa-item').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');checkReady();};
+    const d=document.createElement('div');d.className='avi'+(av.e===S.avatar?' sel':'');
+    d.innerHTML=`<span class="ae">${av.e}</span><div class="an">${av.n}</div>`;
+    d.onclick=()=>{S.avatar=av.e;document.querySelectorAll('.avi').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');chkReady();};
     g.appendChild(d);
   });
-})();
-function checkReady(){document.getElementById('conf-btn').disabled=!document.getElementById('sname').value.trim();}
+}
+function chkReady(){document.getElementById('stbtn').disabled=!document.getElementById('sname').value.trim();}
 function doStart(){
-  S.nickname=document.getElementById('sname').value.trim()||'Player';
-  const el=document.getElementById('screen-start');
-  el.style.transition='opacity .45s';el.style.opacity='0';
-  setTimeout(()=>{
-    el.style.display='none';
-    document.getElementById('app').style.display='block';
-    updateHUD();renderMap();renderBadges();renderAvatarScreen();
-    spawnConfetti();
-    showBdgPopup('🌟','Welcome!',`Hello, ${S.nickname}! Let's go! 🚀`);
-  },450);
+  S.nickname=document.getElementById('sname').value.trim()||'Explorer';
+  document.getElementById('scr-signup').style.transition='opacity .4s';
+  document.getElementById('scr-signup').style.opacity='0';
+  setTimeout(()=>{goTo('app');updateHUD();renderBadges();},420);
+  spawnConfetti();showBdgPop('🌟','Welcome!',`Hello, ${S.nickname}! 🚀`);
 }
 
-/* ─────────────────── SCREEN NAV ─────────────────── */
-function goScreen(n){
-  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['map','avatar','badges'][i]===n));
-  document.getElementById('s-map').style.display=n==='map'?'block':'none';
-  document.getElementById('s-game').style.display=n==='game'?'block':'none';
-  document.getElementById('s-avatar').style.display=n==='avatar'?'block':'none';
-  document.getElementById('s-badges').style.display=n==='badges'?'block':'none';
+/* ══════════════════════════════════════════════
+   ROAD MAP SVG RENDERER
+══════════════════════════════════════════════ */
+function renderRoadmaps(){
+  renderPath('short',MISSIONS.filter(m=>m.path==='short'),'rm-short');
+  renderPath('long',MISSIONS.filter(m=>m.path==='long'),'rm-long');
 }
 
-/* ─────────────────── MAP ─────────────────── */
-function renderMap(){
-  const g=document.getElementById('wgrid');g.innerHTML='';
-  WORLDS.forEach((w,i)=>{
-    const unl=i===0||S.done[WORLDS[i-1].id];
-    const comp=S.done[w.id];
-    const d=document.createElement('div');
-    d.className='world-card'+(unl?'':' locked')+(comp?' completed':'');
-    d.style.setProperty('--wc',w.col);
-    d.innerHTML=`${comp?'<div class="wc-done">✓ Done</div>':''}${!unl?'<div class="wc-lock">🔒</div>':''}
-      <span class="wc-icon">${w.icon}</span>
-      <div class="wc-title">Level ${w.id}: ${w.title}</div>
-      <div class="wc-sub">${w.sub}</div>
-      <div class="wc-stars">${comp?'⭐⭐⭐':(unl?'☆☆☆':'🔒🔒🔒')}</div>`;
-    if(unl)d.onclick=()=>startLvl(w);
-    g.appendChild(d);
+function renderPath(pathId,missions,containerId){
+  const wrap=document.getElementById(containerId);
+  wrap.innerHTML='';
+  const W=760,H=220,pad=60;
+  const n=missions.length;
+  // Zigzag positions
+  const pts=missions.map((_,i)=>{
+    const x=pad+((W-2*pad)/(n-1))*i;
+    const y=i%2===0?80:150;
+    return {x,y};
+  });
+
+  const svgNS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(svgNS,'svg');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.setAttribute('xmlns',svgNS);
+  svg.style.width='100%';svg.style.overflow='visible';
+
+  // grass bg
+  const grass=document.createElementNS(svgNS,'rect');
+  grass.setAttribute('x',0);grass.setAttribute('y',0);
+  grass.setAttribute('width',W);grass.setAttribute('height',H);
+  grass.setAttribute('fill','#0f2e0f');grass.setAttribute('rx',16);
+  svg.appendChild(grass);
+
+  // small trees / decorations
+  [[30,160],[700,90],[380,190],[550,70],[150,80]].forEach(([tx,ty])=>{
+    const t=document.createElementNS(svgNS,'text');
+    t.setAttribute('x',tx);t.setAttribute('y',ty);
+    t.setAttribute('font-size','18');t.setAttribute('opacity','0.45');
+    t.textContent=['🌲','🌿','🌸','⛰️','🌺'][Math.floor(Math.random()*5)];
+    svg.appendChild(t);
+  });
+
+  // build path string
+  let d=`M ${pts[0].x} ${pts[0].y}`;
+  for(let i=1;i<pts.length;i++){
+    const cx=(pts[i-1].x+pts[i].x)/2;
+    d+=` C ${cx} ${pts[i-1].y}, ${cx} ${pts[i].y}, ${pts[i].x} ${pts[i].y}`;
+  }
+
+  // road shadow
+  const shadow=document.createElementNS(svgNS,'path');
+  shadow.setAttribute('d',d);shadow.setAttribute('fill','none');
+  shadow.setAttribute('stroke','#5a3a1a');shadow.setAttribute('stroke-width','46');
+  shadow.setAttribute('stroke-linecap','round');shadow.setAttribute('stroke-linejoin','round');
+  svg.appendChild(shadow);
+
+  // road base
+  const road=document.createElementNS(svgNS,'path');
+  road.setAttribute('d',d);road.setAttribute('fill','none');
+  road.setAttribute('stroke','#c8a96e');road.setAttribute('stroke-width','38');
+  road.setAttribute('stroke-linecap','round');road.setAttribute('stroke-linejoin','round');
+  svg.appendChild(road);
+
+  // road center dashes
+  const dashes=document.createElementNS(svgNS,'path');
+  dashes.setAttribute('d',d);dashes.setAttribute('fill','none');
+  dashes.setAttribute('stroke','#fff8e0');dashes.setAttribute('stroke-width','2.5');
+  dashes.setAttribute('stroke-dasharray','14 12');dashes.setAttribute('stroke-linecap','round');
+  dashes.setAttribute('opacity','0.45');
+  svg.appendChild(dashes);
+
+  // tooltip container (HTML overlay)
+  const tooltipEl=document.createElement('div');
+  tooltipEl.className='pin-tooltip';tooltipEl.id='tt-'+pathId;
+  wrap.style.position='relative';
+  wrap.appendChild(tooltipEl);
+
+  // pins
+  missions.forEach((m,i)=>{
+    const {x,y}=pts[i];
+    const allPrevDone=i===0||missions.slice(0,i).every(pm=>S.done[pm.id]);
+    const unlocked=allPrevDone;
+    const comp=S.done[m.id];
+    const pGroup=document.createElementNS(svgNS,'g');
+    pGroup.setAttribute('class','map-pin'+(unlocked?'':' locked'));
+
+    // glow ring if completed
+    if(comp){
+      const glow=document.createElementNS(svgNS,'circle');
+      glow.setAttribute('cx',x);glow.setAttribute('cy',y);glow.setAttribute('r','32');
+      glow.setAttribute('fill','none');glow.setAttribute('stroke',m.col);
+      glow.setAttribute('stroke-width','3');glow.setAttribute('opacity','0.6');
+      pGroup.appendChild(glow);
+    }
+
+    // pin circle
+    const circ=document.createElementNS(svgNS,'circle');
+    circ.setAttribute('cx',x);circ.setAttribute('cy',y);circ.setAttribute('r','26');
+    circ.setAttribute('fill',comp?m.col:(unlocked?m.col+'88':'#444'));
+    circ.setAttribute('class','pin-circle');
+    circ.setAttribute('stroke',comp?'#fff':'#0000');circ.setAttribute('stroke-width','2.5');
+    pGroup.appendChild(circ);
+
+    // icon or lock
+    const icon=document.createElementNS(svgNS,'text');
+    icon.setAttribute('x',x);icon.setAttribute('y',y);
+    icon.setAttribute('text-anchor','middle');icon.setAttribute('dominant-baseline','middle');
+    icon.setAttribute('font-size','18');
+    icon.textContent=unlocked?m.icon:'🔒';
+    pGroup.appendChild(icon);
+
+    // number label below
+    const lbl=document.createElementNS(svgNS,'text');
+    lbl.setAttribute('x',x);lbl.setAttribute('y',y+40);
+    lbl.setAttribute('text-anchor','middle');lbl.setAttribute('font-size','10');
+    lbl.setAttribute('fill',unlocked?'#e8f0ff':'#666');
+    lbl.setAttribute('font-family','Nunito, sans-serif');lbl.setAttribute('font-weight','700');
+    lbl.textContent=`M${m.num}`;
+    pGroup.appendChild(lbl);
+
+    if(unlocked){
+      pGroup.style.cursor='pointer';
+      pGroup.addEventListener('mouseenter',e=>{
+        const tt=document.getElementById('tt-'+pathId);
+        const svgRect=svg.getBoundingClientRect();
+        const wrapRect=wrap.getBoundingClientRect();
+        const px=(x/W)*svgRect.width+svgRect.left-wrapRect.left;
+        const py=(y/H)*svgRect.height+svgRect.top-wrapRect.top;
+        tt.innerHTML=`<div class="pt-title">${m.icon} ${m.title}</div>
+          <div class="pt-sub">${m.sub}</div>
+          <div class="pt-stars">${comp?'⭐⭐⭐':'☆☆☆'} ${comp?'Complete!':'Not started'}</div>`;
+        tt.style.left=Math.min(px,wrapRect.width-220)+'px';
+        tt.style.top=(py-110)+'px';
+        tt.classList.add('show');
+      });
+      pGroup.addEventListener('mouseleave',()=>document.getElementById('tt-'+pathId).classList.remove('show'));
+      pGroup.addEventListener('click',()=>{document.getElementById('tt-'+pathId).classList.remove('show');startMission(m);});
+    }
+    svg.appendChild(pGroup);
+  });
+
+  wrap.appendChild(svg);
+}
+
+/* ══════════════════════════════════════════════
+   FINAL MISSION BOX
+══════════════════════════════════════════════ */
+function renderFinalBox(){
+  const allShortDone=MISSIONS.filter(m=>m.path==='short').every(m=>S.done[m.id]);
+  const allLongDone=MISSIONS.filter(m=>m.path==='long').every(m=>S.done[m.id]);
+  const allDone=allShortDone&&allLongDone;
+
+  if(allShortDone&&!S.cluesUnlocked.includes('short_clue')){
+    S.cluesUnlocked.push('short_clue');
+    grantBadge('short_done');
+    showClueUnlock('short_clue');
+  }
+  if(allLongDone&&!S.cluesUnlocked.includes('long_clue')){
+    S.cluesUnlocked.push('long_clue');
+    grantBadge('long_done');
+    showClueUnlock('long_clue');
+  }
+  if(allDone)grantBadge('allclues');
+
+  const icon=document.getElementById('ficon');
+  if(allDone)icon.textContent='🔓🏆';
+
+  const cl=document.getElementById('clue-list');cl.innerHTML='';
+  FINAL_CLUES.forEach(clue=>{
+    const li=document.createElement('li');
+    const unlocked=S.cluesUnlocked.includes(clue.id);
+    li.className=unlocked?'unlocked':'locked-clue';
+    li.innerHTML=unlocked?`✅ ${clue.text}`:`🔒 Complete all ${clue.id.includes('short')?'Short':'Long'} Vowel missions to unlock this clue!`;
+    cl.appendChild(li);
   });
 }
 
-/* ─────────────────── LEVEL ENGINE ─────────────────── */
-function startLvl(w){
-  S.lvl=w;S.task=0;S.results=[];
-  document.getElementById('glvl').textContent=`Level ${w.id}: ${w.title}`;
-  renderDots(w.tasks.length);
-  goScreen('game');renderTask();
+function showClueUnlock(clueId){
+  const clue=FINAL_CLUES.find(c=>c.id===clueId);
+  if(!clue)return;
+  const overlay=document.createElement('div');overlay.className='clue-unlock-pop';
+  overlay.innerHTML=`<div class="cup-box">
+    <span class="cup-icon">🔮</span>
+    <h2>Clue Unlocked!</h2>
+    <p>You've earned a secret clue for your teacher presentation:</p>
+    <div class="cup-clue">${clue.text}</div>
+    <button class="start-btn" style="max-width:220px;font-size:.9rem;padding:12px;" onclick="this.closest('.clue-unlock-pop').remove();spawnConfetti();">
+      🎉 Awesome! Keep Going!
+    </button>
+  </div>`;
+  document.body.appendChild(overlay);
 }
+
+/* ══════════════════════════════════════════════
+   MISSION ENGINE
+══════════════════════════════════════════════ */
+function startMission(m){
+  S.curMission=m;S.task=0;S.results=[];S.lives=m.lives||3;S.streak=0;
+  document.getElementById('glvl').textContent=`${m.icon} ${m.title}`;
+  renderDots(m.tasks.length);renderLives();
+  showPanel('game');renderTask();
+}
+function exitGame(){
+  clearInterval(S.rapidIv);clearInterval(S.waveIv);clearTimeout(S.recTO);
+  showPanel('map');
+}
+
 function renderDots(n){
   const d=document.getElementById('pdots');d.innerHTML='';
-  for(let i=0;i<n;i++){const dot=document.createElement('div');dot.className='dot'+(i===0?' active':'');dot.id='d'+i;d.appendChild(dot);}
+  for(let i=0;i<n;i++){
+    const dot=document.createElement('div');dot.className='dot'+(i===0?' active':'');
+    dot.id='d'+i;d.appendChild(dot);
+  }
 }
 function updDots(i){
-  const n=S.lvl.tasks.length;
-  for(let j=0;j<n;j++){const d=document.getElementById('d'+j);if(!d)continue;d.className='dot'+(j<i?' done':(j===i?' active':''));}
+  const n=S.curMission.tasks.length;
+  for(let j=0;j<n;j++){const d=document.getElementById('d'+j);
+    if(d)d.className='dot'+(j<i?' done':(j===i?' active':''));}
 }
+function renderLives(){
+  const ld=document.getElementById('lives-display');ld.innerHTML='';
+  for(let i=0;i<S.maxLives;i++){
+    const h=document.createElement('span');h.className='heart'+(i>=S.lives?' lost':'');
+    h.textContent='❤️';ld.appendChild(h);
+  }
+}
+function loseLife(){
+  S.lives--;renderLives();
+  if(S.lives<=0){showGameOver();return true;}
+  return false;
+}
+function showGameOver(){
+  const gc=document.getElementById('gc');
+  gc.innerHTML=`<div class="gpanel" style="text-align:center;">
+    <div style="font-size:3rem;margin-bottom:10px">💀</div>
+    <h3 style="font-size:1.3rem;margin-bottom:6px">Mission Failed!</h3>
+    <div style="color:var(--muted);margin-bottom:18px">You ran out of hearts. Practice makes perfect!</div>
+    <button class="nxtbtn show" style="margin:0 auto;" onclick="startMission(S.curMission)">🔄 Try Again</button>
+    <br>
+    <button class="back-btn" style="margin-top:10px;" onclick="exitGame()">← Back to Map</button>
+  </div>`;
+}
+
 function renderTask(){
-  const tk=S.lvl.tasks[S.task];
-  document.getElementById('gtsk').textContent=`Task ${S.task+1} of ${S.lvl.tasks.length}`;
+  const tk=S.curMission.tasks[S.task];
+  document.getElementById('gtsk').textContent=`Task ${S.task+1} of ${S.curMission.tasks.length}`;
   updDots(S.task);
   const gc=document.getElementById('gc');gc.innerHTML='';
-  if(tk.t==='mc')      renderMC(tk,gc);
-  else if(tk.t==='pic')renderPic(tk,gc);
-  else if(tk.t==='spk')renderSpk(tk,gc);
-  else if(tk.t==='rapid')renderRapid(tk,gc);
-  else if(tk.t==='match')renderMatch(tk,gc);
-  else if(tk.t==='sb') renderSB(tk,gc);
+
+  if(tk.t==='intro'){renderIntro(tk,gc);}
+  else if(tk.t==='mc'||tk.t==='obstacle'){renderMC(tk,gc);}
+  else if(tk.t==='pic'){renderPic(tk,gc);}
+  else if(tk.t==='spk'){renderSpk(tk,gc);}
+  else if(tk.t==='rapid'){renderRapid(tk,gc);}
+  else if(tk.t==='match'){renderMatch(tk,gc);}
+  else if(tk.t==='sb'){renderSB(tk,gc);}
 }
 
 /* helpers */
-function mkFb(){const f=document.createElement('div');f.className='fb-box';f.id='fb';return f;}
-function mkNext(){const b=document.createElement('button');b.className='next-btn';b.id='nb';b.innerHTML='Next Task →';b.onclick=nextTask;return b;}
-function showFb(ok,tk,over){
-  const f=document.getElementById('fb');if(!f)return;
-  f.className='fb-box show '+(ok?'fb-ok':'fb-no');
-  f.innerHTML=over||(ok?tk.ok:tk.no);
+function mkP(title,sub){
+  const p=document.createElement('div');p.className='gpanel';
+  p.innerHTML=`<h3>${title}</h3><div class="gpsub">${sub||''}</div>`;
+  return p;
 }
-function hideFb(){const f=document.getElementById('fb');if(f)f.className='fb-box';}
-function showNext(){const n=document.getElementById('nb');if(n)n.classList.add('show');}
+function mkFb(){const f=document.createElement('div');f.className='fbbox';f.id='fb';return f;}
+function mkNxt(){const b=document.createElement('button');b.className='nxtbtn';b.id='nb';b.innerHTML='Next →';b.onclick=nextTask;return b;}
+function showFb(ok,tk,override){
+  const f=document.getElementById('fb');if(!f)return;
+  f.className='fbbox show '+(ok?'fbok':'fbno');
+  f.innerHTML=override||(ok?tk.ok:tk.no);
+}
+function hideFb(){const f=document.getElementById('fb');if(f)f.className='fbbox';}
+function showNxt(){const n=document.getElementById('nb');if(n)n.classList.add('show');}
 
-/* ── MC ── */
+/* ── INTRO CARD ── */
+function renderIntro(tk,gc){
+  const p=mkP('📖 Mission Briefing','Read this before you start!');
+  p.innerHTML+=`<div style="background:#0d1729;border:2px solid var(--border);border-radius:13px;
+    padding:18px;margin:14px 0;font-size:.9rem;line-height:1.7;color:var(--txt);text-align:left;">${tk.text}</div>`;
+  const nb=mkNxt();nb.innerHTML='Let\'s Go! →';nb.classList.add('show');p.appendChild(nb);
+  gc.appendChild(p);S.results.push(true); // intro always counts as done
+}
+
+/* ── MC / OBSTACLE ── */
 function renderMC(tk,gc){
-  const p=mkPanel(`👂 Listen & Choose`,tk.q);
-  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div><div class="big-word">${tk.word}</div>
-    <button class="listen-btn" id="lbtn" onclick="say('${tk.word}')">🔊 Listen</button>
-    <div class="opts-grid" id="og"></div>`;
-  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  const isObstacle=tk.t==='obstacle';
+  const p=mkP(isObstacle?tk.title:'👂 Listen & Choose',isObstacle?tk.desc:tk.q);
+  if(isObstacle){
+    const cb=document.createElement('div');cb.className='challenge-banner';
+    cb.innerHTML=`<span class="cbanner-icon">⚠️</span> <span>Challenge Obstacle — stay focused!</span>`;
+    p.insertBefore(cb,p.firstChild);
+  }
+  // Clue box (NO word shown!)
+  const clue=document.createElement('div');clue.className='clue-box';
+  clue.innerHTML=`<div class="clue-emoji">${tk.clueEmoji}</div>
+    <div class="clue-ph">${tk.ph}</div>
+    <div class="clue-hint"><em>${tk.clueHint}</em></div>`;
+  if(tk.clueExtra)clue.innerHTML+=`<div style="font-size:.72rem;color:var(--muted);">${tk.clueExtra}</div>`;
+  p.appendChild(clue);
+  if(!isObstacle){
+    const lb=document.createElement('button');lb.className='lbtn';lb.id='lbtn';
+    lb.innerHTML='🔊 Listen to Clue';lb.onclick=()=>sayWord(tk.word);p.appendChild(lb);
+    setTimeout(()=>sayWord(tk.word),500);
+  }
+  const og=document.createElement('div');og.className='ogrid';
   tk.opts.forEach((o,i)=>{
-    const b=document.createElement('button');b.className='opt-btn';b.textContent=o;
-    b.onclick=()=>chkMC(i,tk,b,document.querySelectorAll('#og .opt-btn'));
-    document.getElementById('og').appendChild(b);
+    const b=document.createElement('button');b.className='obtn';b.textContent=o;
+    b.onclick=()=>chkMC(i,tk,b,og.querySelectorAll('.obtn'));og.appendChild(b);
   });
-  setTimeout(()=>say(tk.word),400);
+  p.appendChild(og);p.appendChild(mkFb());p.appendChild(mkNxt());gc.appendChild(p);
 }
 function chkMC(i,tk,btn,all){
   all.forEach(b=>b.disabled=true);
@@ -675,129 +1505,154 @@ function chkMC(i,tk,btn,all){
   btn.classList.add(ok?'correct':'wrong');
   if(ok)all[tk.ans].classList.add('correct');
   showFb(ok,tk);
-  if(ok){addXP(15);streak(true);showNext();}
-  else{streak(false);setTimeout(()=>{all.forEach(b=>{b.disabled=false;b.className='opt-btn';});hideFb();},2300);}
+  if(ok){addXP(15);streak(true);showNxt();}
+  else{streak(false);
+    const dead=loseLife();
+    if(!dead)setTimeout(()=>{all.forEach(b=>{b.disabled=false;b.className='obtn';});hideFb();},2400);
+  }
   S.results.push(ok);
 }
 
 /* ── PICTURE MC ── */
 function renderPic(tk,gc){
-  const p=mkPanel(`🖼️ Picture & Sound`,tk.q);
-  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div><div class="pic-grid" id="pg"></div>`;
-  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  const p=mkP('🖼️ Look & Listen',tk.q);
+  const clue=document.createElement('div');clue.className='clue-box';
+  clue.innerHTML=`<div class="clue-ph">${tk.ph}</div><div class="clue-hint">🔊 Listen and choose the correct picture</div>`;
+  p.appendChild(clue);
+  const lb=document.createElement('button');lb.className='lbtn';lb.id='lbtn';
+  lb.innerHTML='🔊 Play Sound';lb.onclick=()=>sayWord(tk.word);p.appendChild(lb);
+  setTimeout(()=>sayWord(tk.word),500);
+  const pg=document.createElement('div');pg.className='picgrid';
   tk.pics.forEach(pic=>{
-    const b=document.createElement('button');b.className='pic-btn';
-    b.innerHTML=`<span class="pic-emoji">${pic.e}</span>${pic.w}`;
-    b.onclick=()=>chkPic(pic,tk,b,document.querySelectorAll('#pg .pic-btn'));
-    document.getElementById('pg').appendChild(b);
+    const b=document.createElement('button');b.className='picbtn';
+    b.innerHTML=`<span class="picmoji">${pic.e}</span>${pic.w}`;
+    b.onclick=()=>chkPic(pic,tk,b,pg.querySelectorAll('.picbtn'));
+    pg.appendChild(b);
   });
-  setTimeout(()=>say(tk.word),400);
+  p.appendChild(pg);p.appendChild(mkFb());p.appendChild(mkNxt());gc.appendChild(p);
 }
 function chkPic(pic,tk,btn,all){
   all.forEach(b=>b.disabled=true);
   btn.classList.add(pic.c?'correct':'wrong');
   showFb(pic.c,tk);
-  if(pic.c){addXP(15);streak(true);showNext();}
-  else{streak(false);setTimeout(()=>{all.forEach(b=>{b.disabled=false;b.className='pic-btn';});hideFb();},2300);}
+  if(pic.c){addXP(15);streak(true);showNxt();}
+  else{streak(false);
+    const dead=loseLife();
+    if(!dead)setTimeout(()=>{all.forEach(b=>{b.disabled=false;b.className='picbtn';});hideFb();},2400);
+  }
   S.results.push(pic.c);
 }
 
 /* ── SPEAKING ── */
 function renderSpk(tk,gc){
-  const p=mkPanel(`🎤 Speaking Task`,tk.q);
-  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div><div class="big-word">${tk.word}</div>
-    <button class="listen-btn" onclick="say('${tk.word}')">🔊 Hear Example</button>
-    <div class="tip-box">💡 Tip: ${tk.tip}</div>
-    <div class="waveform" id="wf">${'<div class="wbar"></div>'.repeat(22)}</div>
-    <button class="rec-btn" id="recbtn" onclick="toggleRec('${tk.word}')">🎙️ Tap to Record</button>`;
-  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
-  setTimeout(()=>say(tk.word),400);
+  const p=mkP('🎤 Speaking Challenge',tk.q);
+  const clue=document.createElement('div');clue.className='clue-box';
+  clue.innerHTML=`<div class="clue-emoji">${tk.clueEmoji}</div>
+    <div class="clue-ph">${tk.ph}</div>
+    <div class="clue-hint"><em>${tk.clueHint}</em></div>`;
+  p.appendChild(clue);
+  const lb=document.createElement('button');lb.className='lbtn';
+  lb.innerHTML='🔊 Hear Example';lb.onclick=()=>sayWord(tk.word);p.appendChild(lb);
+  const tb=document.createElement('div');tb.className='tip-box';tb.innerHTML='💡 Tip: '+tk.tip;p.appendChild(tb);
+  const wf=document.createElement('div');wf.className='waveform';wf.id='wf';
+  wf.innerHTML='<div class="wbar"></div>'.repeat(22);p.appendChild(wf);
+  const rb=document.createElement('button');rb.className='recbtn';rb.id='recbtn';
+  rb.innerHTML='🎙️ Tap to Record';rb.onclick=()=>toggleRec(tk.word);p.appendChild(rb);
+  p.appendChild(mkFb());p.appendChild(mkNxt());gc.appendChild(p);
+  setTimeout(()=>sayWord(tk.word),400);
 }
 function toggleRec(w){
   const b=document.getElementById('recbtn');
   const bars=document.querySelectorAll('.wbar');
+  if(!b)return;
   if(b.classList.contains('recording')){
     b.classList.remove('recording');b.innerHTML='🎙️ Tap to Record';
     bars.forEach(x=>x.style.height='6px');
-    clearInterval(S.waveIv);clearTimeout(S.recTimeout);
+    clearInterval(S.waveIv);clearTimeout(S.recTO);
     setTimeout(()=>simSpk(w),700);
   } else {
     b.classList.add('recording');b.innerHTML='⏹ Recording…';
     S.waveIv=setInterval(()=>bars.forEach(x=>x.style.height=(Math.random()*34+5)+'px'),110);
-    S.recTimeout=setTimeout(()=>toggleRec(w),3500);
+    S.recTO=setTimeout(()=>toggleRec(w),3500);
   }
 }
 function simSpk(w){
-  const tk=S.lvl.tasks[S.task];
-  const ok=Math.random()>.28;
+  const tk=S.curMission.tasks[S.task];
+  const ok=Math.random()>.25;
   showFb(ok,tk);
-  if(ok){addXP(20);streak(true);S.speakOk++;if(S.speakOk>=3)grantBadge('voice');showNext();S.results.push(true);}
-  else{streak(false);S.results.push(false);const b=document.getElementById('recbtn');if(b){b.innerHTML='🔄 Try Again';b.classList.remove('recording');}}
+  if(ok){addXP(20);streak(true);S.speakOk++;if(S.speakOk>=3)grantBadge('voice');showNxt();S.results.push(true);}
+  else{streak(false);S.results.push(false);
+    const dead=loseLife();
+    const b=document.getElementById('recbtn');if(!dead&&b){b.innerHTML='🔄 Try Again';b.classList.remove('recording');}
+  }
 }
 
 /* ── RAPID ── */
 function renderRapid(tk,gc){
-  const p=mkPanel('⚡ Rapid Challenge!',tk.q);
-  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div><div class="rapid-timer" id="rtmr">12</div><div class="opts-grid" id="og" style="max-width:430px;margin:0 auto;"></div>`;
-  const sub=document.createElement('button');sub.className='listen-btn';sub.style.marginTop='14px';
-  sub.innerHTML='✓ Submit';sub.onclick=()=>{clearInterval(S.rapidIv);chkRapid(tk,document.getElementById('og'));};
-  p.appendChild(sub);p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  const p=mkP('⚡ Rapid Challenge!',tk.q);
+  p.innerHTML+=`<div class="clue-ph" style="margin-bottom:10px;">${tk.ph}</div>
+    <div class="rtmr" id="rtmr">12</div>`;
+  const og=document.createElement('div');og.className='ogrid';og.id='og';
   tk.words.forEach((w,i)=>{
-    const b=document.createElement('button');b.className='opt-btn';b.textContent=w;b.dataset.sel='false';
+    const b=document.createElement('button');b.className='obtn';b.textContent=w;b.dataset.sel='false';
     b.onclick=()=>{b.dataset.sel=b.dataset.sel==='true'?'false':'true';
-      b.style.borderColor=b.dataset.sel==='true'?'var(--accent1)':'';
-      b.style.background=b.dataset.sel==='true'?'rgba(247,201,72,.12)':'';};
-    document.getElementById('og').appendChild(b);
+      b.style.borderColor=b.dataset.sel==='true'?'var(--g1)':'';
+      b.style.background=b.dataset.sel==='true'?'rgba(247,201,72,.1)':'';};
+    og.appendChild(b);
   });
+  p.appendChild(og);
+  const sub=document.createElement('button');sub.className='lbtn';sub.style.marginTop='14px';
+  sub.innerHTML='✓ Submit';sub.onclick=()=>{clearInterval(S.rapidIv);chkRapid(tk,og);};
+  p.appendChild(sub);p.appendChild(mkFb());p.appendChild(mkNxt());gc.appendChild(p);
   let s=12;
   S.rapidIv=setInterval(()=>{
     s--;const el=document.getElementById('rtmr');
     if(el)el.textContent=s;
     if(s<=3&&el)el.classList.add('urgent');
-    if(s<=0){clearInterval(S.rapidIv);chkRapid(tk,document.getElementById('og'));}
+    if(s<=0){clearInterval(S.rapidIv);chkRapid(tk,og);}
   },1000);
 }
 function chkRapid(tk,og){
   if(!og)return;
-  const btns=og.querySelectorAll('.opt-btn');
+  const btns=og.querySelectorAll('.obtn');
   const chosen=[];btns.forEach((b,i)=>{if(b.dataset.sel==='true')chosen.push(i);});
   btns.forEach(b=>b.disabled=true);
   const ok=JSON.stringify(chosen.sort())===JSON.stringify([...tk.ans].sort());
   tk.ans.forEach(i=>{if(btns[i])btns[i].classList.add('correct');});
   chosen.filter(i=>!tk.ans.includes(i)).forEach(i=>{if(btns[i])btns[i].classList.add('wrong');});
   showFb(ok,tk);
-  if(ok){addXP(25);grantBadge('rapid');streak(true);}else streak(false);
-  S.results.push(ok);showNext();
+  if(ok){addXP(25);grantBadge('rapid');streak(true);}else{streak(false);loseLife();}
+  S.results.push(ok);showNxt();
 }
 
 /* ── MATCHING ── */
 function renderMatch(tk,gc){
-  const p=mkPanel('🔗 Match the Pairs',tk.q);
-  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div>
-    <div class="match-grid"><div class="match-col" id="mleft"></div><div class="match-col" id="mright"></div></div>`;
-  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  const p=mkP('🔗 Match the Pairs',tk.q);
+  p.innerHTML+=`<div class="clue-ph" style="margin-bottom:10px;">${tk.ph}</div>
+    <div class="matchgrid"><div class="mcol" id="mleft"></div><div class="mcol" id="mright"></div></div>`;
+  p.appendChild(mkFb());p.appendChild(mkNxt());gc.appendChild(p);
   const shuffR=[...tk.pairs].sort(()=>Math.random()-.5).map(x=>x.r);
-  let selLeft=null;
+  let selL=null;
   tk.pairs.forEach(pair=>{
-    const b=document.createElement('div');b.className='match-item';b.textContent=pair.l;b.dataset.l=pair.l;
-    b.onclick=()=>{document.querySelectorAll('#mleft .match-item:not(.matched)').forEach(x=>x.classList.remove('sel-left'));b.classList.add('sel-left');selLeft=pair.l;};
+    const b=document.createElement('div');b.className='mitem';b.textContent=pair.l;b.dataset.l=pair.l;
+    b.onclick=()=>{document.querySelectorAll('#mleft .mitem:not(.matched)').forEach(x=>x.classList.remove('sel-l'));b.classList.add('sel-l');selL=pair.l;};
     document.getElementById('mleft').appendChild(b);
   });
   shuffR.forEach(r=>{
-    const b=document.createElement('div');b.className='match-item';b.textContent=r;b.dataset.r=r;
+    const b=document.createElement('div');b.className='mitem';b.textContent=r;b.dataset.r=r;
     b.onclick=()=>{
-      if(!selLeft)return;
-      const pair=tk.pairs.find(p=>p.l===selLeft);
+      if(!selL)return;
+      const pair=tk.pairs.find(p=>p.l===selL);
       if(pair&&pair.r===r){
-        document.querySelectorAll('#mleft .match-item').forEach(x=>{if(x.dataset.l===selLeft)x.classList.add('matched');});
-        b.classList.add('matched');selLeft=null;
+        document.querySelectorAll('#mleft .mitem').forEach(x=>{if(x.dataset.l===selL)x.classList.add('matched');});
+        b.classList.add('matched');selL=null;
         if(document.querySelectorAll('#mleft .matched').length===tk.pairs.length){
-          showFb(true,tk);addXP(20);streak(true);showNext();S.results.push(true);
+          showFb(true,tk);addXP(20);streak(true);showNxt();S.results.push(true);
         }
       } else {
-        b.classList.add('wrong-flash');setTimeout(()=>b.classList.remove('wrong-flash'),500);
-        document.querySelectorAll('#mleft .match-item').forEach(x=>x.classList.remove('sel-left'));
-        selLeft=null;streak(false);
+        b.classList.add('wflash');setTimeout(()=>b.classList.remove('wflash'),400);
+        document.querySelectorAll('#mleft .mitem').forEach(x=>x.classList.remove('sel-l'));
+        selL=null;streak(false);loseLife();
       }
     };
     document.getElementById('mright').appendChild(b);
@@ -806,15 +1661,19 @@ function renderMatch(tk,gc){
 
 /* ── SENTENCE BUILDER ── */
 function renderSB(tk,gc){
-  const p=mkPanel('✏️ Build the Sentence','Tap words in the correct order!');
-  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div>
-    <div class="sb-area" id="sba"><span style="color:var(--text-muted);font-size:.8rem;">Tap words below…</span></div>
-    <div class="word-bank" id="wbk"></div>
-    <div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:7px;">
-      <button class="listen-btn" onclick="chkSB('${tk.target}')">✓ Check</button>
-      <button class="listen-btn" style="background:linear-gradient(135deg,var(--accent4),#c0392b);" onclick="clrSB()">🗑 Clear</button>
-    </div>`;
-  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  const p=mkP('✏️ Sentence Builder','Tap words in the correct order!');
+  p.innerHTML+=`<div class="clue-box" style="margin-bottom:8px;">
+    <div class="clue-emoji">${tk.clueEmoji}</div>
+    <div class="clue-ph">${tk.ph}</div>
+    <div class="clue-hint"><em>${tk.clueHint}</em></div>
+  </div>
+  <div class="sbarea" id="sba"><span style="color:var(--muted);font-size:.79rem;">Tap words below to build…</span></div>
+  <div class="wbank" id="wbk"></div>
+  <div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:7px;">
+    <button class="lbtn" onclick="chkSB('${tk.target}')">✓ Check</button>
+    <button class="lbtn" style="background:linear-gradient(135deg,var(--g4),#c0392b);" onclick="clrSB()">🗑 Clear</button>
+  </div>`;
+  p.appendChild(mkFb());p.appendChild(mkNxt());gc.appendChild(p);
   [...tk.words].sort(()=>Math.random()-.5).forEach(w=>{
     const c=document.createElement('div');c.className='bchip';c.textContent=w;c.dataset.w=w;
     c.onclick=()=>addW(c,w);document.getElementById('wbk').appendChild(c);
@@ -823,109 +1682,114 @@ function renderSB(tk,gc){
 function addW(chip,w){
   if(chip.classList.contains('used'))return;
   chip.classList.add('used');
-  const a=document.getElementById('sba');
-  a.querySelectorAll('span').forEach(s=>s.remove());
+  const a=document.getElementById('sba');a.querySelectorAll('span').forEach(s=>s.remove());
   const d=document.createElement('div');d.className='wchip';d.textContent=w;d.dataset.w=w;
   d.onclick=()=>{d.remove();chip.classList.remove('used');
     if(!document.querySelectorAll('#sba .wchip').length)
-      document.getElementById('sba').innerHTML='<span style="color:var(--text-muted);font-size:.8rem;">Tap words below…</span>';
+      document.getElementById('sba').innerHTML='<span style="color:var(--muted);font-size:.79rem;">Tap words below to build…</span>';
   };
-  a.appendChild(d);
+  document.getElementById('sba').appendChild(d);
 }
 function clrSB(){
-  document.getElementById('sba').innerHTML='<span style="color:var(--text-muted);font-size:.8rem;">Tap words below…</span>';
+  document.getElementById('sba').innerHTML='<span style="color:var(--muted);font-size:.79rem;">Tap words below to build…</span>';
   document.querySelectorAll('.bchip').forEach(c=>c.classList.remove('used'));
 }
 function chkSB(target){
   const built=[...document.querySelectorAll('#sba .wchip')].map(c=>c.dataset.w).join(' ');
   const ok=built===target;
-  const tk=S.lvl.tasks[S.task];
+  const tk=S.curMission.tasks[S.task];
   showFb(ok,tk,ok?undefined:`❌ Not quite! Correct order: "${target}"`);
-  if(ok){addXP(30);streak(true);showNext();S.results.push(true);}
-  else{streak(false);S.results.push(false);}
+  if(ok){addXP(30);streak(true);showNxt();S.results.push(true);}
+  else{streak(false);S.results.push(false);loseLife();}
 }
 
-/* ── PANEL HELPER ── */
-function mkPanel(title,sub){
-  const p=document.createElement('div');p.className='game-panel';
-  p.innerHTML=`<h3>${title}</h3><div class="gp-sub">${sub}</div>`;
-  return p;
-}
-
-/* ─────────────────── NEXT / FINISH ─────────────────── */
+/* ══════════════════════════════════════════════
+   NEXT TASK / FINISH
+══════════════════════════════════════════════ */
 function nextTask(){
   S.task++;
-  if(S.task>=S.lvl.tasks.length)finishLvl();else renderTask();
+  if(S.task>=S.curMission.tasks.length)finishMission();else renderTask();
 }
-function finishLvl(){
-  const id=S.lvl.id;
+function finishMission(){
+  const id=S.curMission.id;
   const pass=S.results.filter(Boolean).length;
-  const tot=S.results.length;
-  if(!S.done[id])S.done[id]={pass,tot};
-  if(Object.keys(S.done).length>=5)grantBadge('all5');
-  showFinish(pass,tot);spawnConfetti();
+  const total=S.results.length;
+  if(!S.done[id])S.done[id]={pass,total};
+  if(pass===total)grantBadge('noerror');
+  grantBadge('first');
+
+  // check path completion
+  const allShort=MISSIONS.filter(m=>m.path==='short').every(m=>S.done[m.id]);
+  const allLong=MISSIONS.filter(m=>m.path==='long').every(m=>S.done[m.id]);
+  if(allShort)grantBadge('short_done');
+  if(allLong)grantBadge('long_done');
+
+  showFinish(pass,total);spawnConfetti();
 }
-function showFinish(pass,tot){
+function showFinish(pass,total){
   const gc=document.getElementById('gc');
-  const stars=pass===tot?'⭐⭐⭐':pass>=Math.ceil(tot*2/3)?'⭐⭐☆':'⭐☆☆';
-  const msg=pass===tot?'Perfect! You are amazing! 🎊':pass>=tot/2?'Good job! Keep practising! 💪':'Keep trying — practice makes perfect! 🔄';
-  gc.innerHTML=`<div class="game-panel" style="text-align:center;">
-    <div style="font-size:3.6rem;margin-bottom:9px">${stars}</div>
-    <h3 style="font-size:1.32rem;margin-bottom:5px">Level Complete!</h3>
-    <div style="color:var(--text-muted);margin-bottom:5px">${msg}</div>
-    <div style="color:var(--text-muted);font-size:.92rem;margin-bottom:14px">${pass}/${tot} correct</div>
-    <div style="font-size:1.75rem;font-weight:800;color:var(--accent1);margin-bottom:20px">+${pass*15} XP Earned! 🎉</div>
-    <button class="next-btn show" style="margin:0 auto;" onclick="goScreen('map');renderMap();">🗺️ Back to World Map</button>
+  const stars=pass===total?'⭐⭐⭐':pass>=Math.ceil(total*2/3)?'⭐⭐☆':'⭐☆☆';
+  gc.innerHTML=`<div class="gpanel" style="text-align:center;">
+    <div style="font-size:3.4rem;margin-bottom:8px">${stars}</div>
+    <h3 style="font-size:1.3rem;margin-bottom:5px">Mission Complete!</h3>
+    <div style="color:var(--muted);margin-bottom:12px">${pass}/${total} tasks correct</div>
+    <div style="font-size:1.7rem;font-weight:800;color:var(--g1);margin-bottom:20px">+${pass*15} XP! 🎉</div>
+    <button class="nxtbtn show" style="margin:0 auto;" onclick="showPanel('map')">🗺️ Back to Road Map</button>
   </div>`;
 }
 
-/* ─────────────────── XP & LEVELS ─────────────────── */
+/* ══════════════════════════════════════════════
+   XP & LEVELS
+══════════════════════════════════════════════ */
 function addXP(n){
   S.xp+=n;showXpPop(n);
   const nt=S.xpThr[S.level]||9999;
   if(S.xp>=nt&&S.level<5){S.level++;showLvlUp(S.level);}
-  if(S.xp>=100)grantBadge('xp100');
+  if(S.xp>=100)grantBadge('first'); // also first badge
+  if(S.level>=5)grantBadge('perfectxp');
   updateHUD();
 }
 function updateHUD(){
   document.getElementById('xpn').textContent=S.xp;
-  const nt=S.xpThr[S.level]||Math.round(S.xpThr[S.level-1]*1.6);
+  const nt=S.xpThr[S.level]||Math.round(S.xpThr[S.level-1]*1.7);
   const pt=S.xpThr[S.level-1]||0;
   document.getElementById('xpm').textContent=nt;
   document.getElementById('xpf').style.width=Math.min(100,((S.xp-pt)/(nt-pt))*100)+'%';
-  document.getElementById('lvlbdg').textContent='Lv '+S.level;
+  document.getElementById('lvlb').textContent='Lv '+S.level;
   document.getElementById('avbtn').textContent=S.avatar;
-  document.getElementById('hud-name').textContent=S.nickname;
+  document.getElementById('hudname').textContent=S.nickname;
 }
 function showXpPop(n){
-  const el=document.createElement('div');el.className='xp-popup';el.textContent=`+${n} XP`;
+  const el=document.createElement('div');el.className='xppop';el.textContent=`+${n} XP`;
   document.body.appendChild(el);setTimeout(()=>el.remove(),1900);
 }
 function showLvlUp(lvl){
-  const o=document.createElement('div');o.className='lu-overlay';
-  o.innerHTML=`<div class="lu-box">
-    <div style="font-size:1.9rem;margin-bottom:4px">🆙 LEVEL UP!</div>
-    <div class="lu-num">${lvl}</div>
-    <p style="color:var(--text-muted);margin:8px 0 20px">You reached Level ${lvl}!<br>Keep going — you're fantastic!</p>
-    <button class="confirm-btn" style="max-width:190px;font-size:.92rem;padding:11px;" onclick="this.closest('.lu-overlay').remove()">🎉 Continue</button>
+  const o=document.createElement('div');o.className='luovl';
+  o.innerHTML=`<div class="lubox">
+    <div style="font-size:1.8rem;margin-bottom:4px">🆙 LEVEL UP!</div>
+    <div class="lunum">${lvl}</div>
+    <p style="color:var(--muted);margin:8px 0 18px;">You reached Level ${lvl}!<br>You're an incredible explorer!</p>
+    <button class="start-btn" style="max-width:180px;font-size:.9rem;padding:11px;" onclick="this.closest('.luovl').remove()">🎉 Continue!</button>
   </div>`;
   document.body.appendChild(o);spawnConfetti();
 }
 
-/* ─────────────────── STREAK & BADGES ─────────────────── */
+/* ══════════════════════════════════════════════
+   STREAK & BADGES
+══════════════════════════════════════════════ */
 function streak(ok){
-  if(ok){S.streak++;if(S.streak>=5)grantBadge('master');if(S.results.length>=1)grantBadge('first');}
+  if(ok){S.streak++;if(S.streak>=5)grantBadge('master');}
   else S.streak=0;
 }
 function grantBadge(id){
   if(S.badges.includes(id))return;
   S.badges.push(id);
   const b=BADGES_DATA.find(x=>x.id===id);
-  if(b)showBdgPopup(b.icon,'Badge Unlocked!',b.name);
+  if(b)showBdgPop(b.icon,'Badge Unlocked!',b.name);
   renderBadges();
 }
-function showBdgPopup(icon,lbl,name){
-  const el=document.createElement('div');el.className='bdg-popup';
+function showBdgPop(icon,lbl,name){
+  const el=document.createElement('div');el.className='bdgpop';
   el.innerHTML=`<span class="bpi">${icon}</span><div class="bpt"><strong>${lbl}</strong><span>${name}</span></div>`;
   document.body.appendChild(el);setTimeout(()=>el.remove(),3200);
 }
@@ -933,57 +1797,53 @@ function renderBadges(){
   const g=document.getElementById('bdg-grid');if(!g)return;g.innerHTML='';
   BADGES_DATA.forEach(b=>{
     const e=S.badges.includes(b.id);
-    const d=document.createElement('div');d.className='bdg-card'+(e?' earned':' locked-bc');
+    const d=document.createElement('div');d.className='bdgc'+(e?' earned':' locked-bc');
     d.innerHTML=`<span class="bi">${b.icon}</span><div class="bn">${b.name}</div><div class="bd">${b.desc}</div>${e?'<div class="et">✓ Earned</div>':''}`;
     g.appendChild(d);
   });
 }
 
-/* ─────────────────── AVATAR SCREEN ─────────────────── */
-function renderAvatarScreen(){
-  const ag=document.getElementById('av-grid');if(!ag)return;ag.innerHTML='';
+/* ══════════════════════════════════════════════
+   AVATAR SCREEN
+══════════════════════════════════════════════ */
+function renderAvatarPanel(){
+  const ag=document.getElementById('av-grid-lg');if(!ag)return;ag.innerHTML='';
   AVATARS.forEach(av=>{
-    const d=document.createElement('div');d.className='av-item'+(av.e===S.avatar?' selected':'');
+    const d=document.createElement('div');d.className='avi-lg'+(av.e===S.avatar?' sel':'');
     d.innerHTML=`${av.e}<p>${av.n}</p>`;
     d.onclick=()=>{S.avatar=av.e;document.getElementById('avbtn').textContent=av.e;
-      document.querySelectorAll('.av-item').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');};
+      document.querySelectorAll('.avi-lg').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');};
     ag.appendChild(d);
   });
-  const vg=document.getElementById('ve-grid');vg.innerHTML='';
-  VFX.forEach(ve=>{
-    const b=document.createElement('button');b.className='ve-btn'+(ve.id===S.voiceEffect?' selected':'')+(ve.lock?' locked-ve':'');
-    b.textContent=ve.lbl;
-    if(!ve.lock)b.onclick=()=>{S.voiceEffect=ve.id;document.querySelectorAll('.ve-btn').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');
-      if(ve.id==='Robot')grantBadge('robot');if(ve.id==='Superhero')grantBadge('hero');};
-    vg.appendChild(b);
-  });
-  const ni=document.getElementById('nkinput');if(ni)ni.value=S.nickname;
+  const ni=document.getElementById('nkin');if(ni)ni.value=S.nickname;
 }
 function saveNick(){
-  S.nickname=document.getElementById('nkinput').value.trim()||S.nickname;
-  updateHUD();showBdgPopup('✏️','Saved!',`Name: ${S.nickname}!`);
+  S.nickname=document.getElementById('nkin').value.trim()||S.nickname;
+  updateHUD();showBdgPop('✏️','Saved!','Name updated!');
 }
 
-/* ─────────────────── SPEECH SYNTHESIS ─────────────────── */
-function say(w){
+/* ══════════════════════════════════════════════
+   SPEECH SYNTHESIS
+══════════════════════════════════════════════ */
+function sayWord(w){
   if(!window.speechSynthesis)return;
   const b=document.getElementById('lbtn');
   if(b){b.classList.add('playing');setTimeout(()=>b.classList.remove('playing'),1700);}
   const u=new SpeechSynthesisUtterance(w);
-  u.lang='en-US';u.rate=0.7;u.pitch=1;
-  if(S.voiceEffect==='Robot'){u.pitch=0.38;u.rate=0.58;}
-  else if(S.voiceEffect==='Superhero'){u.pitch=1.55;u.rate=0.78;}
+  u.lang='en-US';u.rate=0.68;u.pitch=1;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(u);
 }
 
-/* ─────────────────── CONFETTI ─────────────────── */
+/* ══════════════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════════════ */
 function spawnConfetti(){
-  const cols=['#f7c948','#4edc84','#4ab3f4','#f06a6a','#b07cf8','#fff'];
-  for(let i=0;i<72;i++){
+  const cols=['#f7c948','#4edc84','#4ab3f4','#f06a6a','#b07cf8','#ffffff'];
+  for(let i=0;i<80;i++){
     const el=document.createElement('div');el.className='confetti-p';
-    el.style.cssText=`left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};--dur:${(Math.random()*1.8+1.4).toFixed(1)}s;--delay:${(Math.random()*.9).toFixed(2)}s;transform:rotate(${Math.random()*360}deg)`;
-    document.body.appendChild(el);setTimeout(()=>el.remove(),3300);
+    el.style.cssText=`left:${Math.random()*100}%;background:${cols[~~(Math.random()*cols.length)]};--dur:${(Math.random()*1.8+1.4).toFixed(1)}s;--delay:${(Math.random()*.9).toFixed(2)}s;transform:rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),3500);
   }
 }
 </script>
