@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhonicsQuest – Sound Adventure</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f1a;--surface:#131929;--card:#1a2236;--card2:#1f2a40;
+  --border:#2a3550;--accent1:#f7c948;--accent2:#4edc84;--accent3:#4ab3f4;
+  --accent4:#f06a6a;--accent5:#b07cf8;--text:#e8eef8;--text-muted:#7a8caa;
+  --radius:18px;--radius-sm:11px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100vh;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 15% 15%,#162040 0%,transparent 55%),
+             radial-gradient(ellipse at 85% 85%,#160a2a 0%,transparent 55%);
+  z-index:0;pointer-events:none;}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.star{position:absolute;background:#fff;border-radius:50%;
+  animation:twinkle var(--d,3s) ease-in-out infinite alternate;}
+@keyframes twinkle{from{opacity:.08;transform:scale(.7);}to{opacity:.85;transform:scale(1.3);}}
+
+/* ── STARTER PAGE ── */
+#screen-start{position:relative;z-index:1;min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px 40px;}
+.start-logo{font-family:'Baloo 2',cursive;font-weight:800;font-size:2.7rem;
+  background:linear-gradient(135deg,var(--accent1) 0%,var(--accent3) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  text-align:center;margin-bottom:4px;animation:floatLogo 3s ease-in-out infinite alternate;}
+@keyframes floatLogo{from{transform:translateY(0);}to{transform:translateY(-9px);}}
+.start-sub{text-align:center;color:var(--text-muted);font-size:.95rem;font-weight:700;
+  margin-bottom:30px;letter-spacing:.4px;}
+.start-card{background:var(--card);border:2px solid var(--border);border-radius:24px;
+  padding:30px 26px;width:100%;max-width:540px;box-shadow:0 24px 64px rgba(0,0,0,.55);
+  animation:fadeUp .5s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
+.input-label{font-weight:800;font-size:.75rem;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--text-muted);margin-bottom:7px;display:block;}
+.name-input{width:100%;background:var(--surface);border:2px solid var(--border);
+  color:var(--text);font-family:'Nunito',sans-serif;font-weight:700;font-size:1.05rem;
+  padding:13px 18px;border-radius:13px;outline:none;transition:border-color .2s;margin-bottom:22px;}
+.name-input:focus{border-color:var(--accent3);}
+.name-input::placeholder{color:var(--text-muted);}
+.start-sec{font-weight:800;font-size:.75rem;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--text-muted);margin-bottom:11px;display:block;}
+.start-av-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:26px;}
+.sa-item{background:var(--surface);border:2px solid var(--border);border-radius:12px;
+  padding:10px 4px;text-align:center;cursor:pointer;transition:all .2s;}
+.sa-item:hover{border-color:var(--accent3);transform:scale(1.07);}
+.sa-item.selected{border-color:var(--accent1);background:rgba(247,201,72,.12);
+  box-shadow:0 0 16px rgba(247,201,72,.35);}
+.sa-emoji{font-size:1.8rem;display:block;line-height:1;}
+.sa-name{font-size:.58rem;font-weight:700;color:var(--text-muted);margin-top:3px;}
+.confirm-btn{width:100%;background:linear-gradient(135deg,var(--accent1),#ff9f43);
+  color:#1a0800;border:none;font-family:'Nunito',sans-serif;font-weight:900;font-size:1.1rem;
+  padding:15px;border-radius:99px;cursor:pointer;transition:all .25s;
+  box-shadow:0 6px 28px rgba(247,201,72,.4);letter-spacing:.3px;}
+.confirm-btn:hover{transform:scale(1.03);box-shadow:0 8px 40px rgba(247,201,72,.6);}
+.confirm-btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none;}
+.start-deco{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;}
+.deco-chip{background:rgba(255,255,255,.05);border:1.5px solid var(--border);
+  border-radius:99px;padding:6px 13px;font-size:.73rem;font-weight:700;color:var(--text-muted);}
+@media(max-width:400px){.start-av-grid{grid-template-columns:repeat(4,1fr);}}
+
+/* ── MAIN APP ── */
+#app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:18px 16px 60px;display:none;}
+.top-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+.logo{font-family:'Baloo 2',cursive;font-weight:800;font-size:1.5rem;
+  background:linear-gradient(135deg,var(--accent1),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.logo span{-webkit-text-fill-color:var(--accent4);}
+.hud{display:flex;align-items:center;gap:11px;flex-wrap:wrap;}
+.hud-name{font-weight:800;font-size:.85rem;color:var(--accent2);}
+.xp-block{display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+.xp-label{font-size:.67rem;font-weight:700;color:var(--accent1);letter-spacing:1px;text-transform:uppercase;}
+.xp-bar-wrap{width:115px;height:9px;background:var(--border);border-radius:99px;overflow:hidden;}
+.xp-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent1),#ff9f43);
+  border-radius:99px;transition:width .6s cubic-bezier(.34,1.56,.64,1);}
+.level-badge{background:linear-gradient(135deg,var(--accent1),#ff9f43);color:#1a1000;
+  font-weight:900;font-size:.8rem;padding:4px 11px;border-radius:99px;white-space:nowrap;}
+.avatar-btn{width:44px;height:44px;border-radius:50%;border:3px solid var(--accent1);
+  background:var(--card);cursor:pointer;font-size:1.5rem;
+  display:flex;align-items:center;justify-content:center;transition:transform .2s;}
+.avatar-btn:hover{transform:scale(1.1);}
+.tabs{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap;}
+.tab{background:var(--card);border:2px solid var(--border);color:var(--text-muted);
+  font-family:'Nunito',sans-serif;font-weight:700;font-size:.79rem;
+  padding:6px 14px;border-radius:99px;cursor:pointer;transition:all .2s;}
+.tab:hover{border-color:var(--accent3);color:var(--text);}
+.tab.active{background:var(--accent3);border-color:var(--accent3);color:#0a1929;}
+
+/* ── WORLD MAP ── */
+.sec-title{font-family:'Baloo 2',cursive;font-size:.95rem;font-weight:700;
+  color:var(--text-muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:11px;margin-top:18px;}
+.world-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(162px,1fr));gap:12px;margin-bottom:26px;}
+.world-card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);
+  padding:19px 13px;cursor:pointer;transition:all .25s;text-align:center;position:relative;overflow:hidden;}
+.world-card:hover:not(.locked){transform:translateY(-5px);border-color:var(--wc,var(--accent3));
+  box-shadow:0 10px 36px rgba(74,179,244,.16);}
+.world-card.locked{opacity:.4;cursor:not-allowed;filter:grayscale(.65);}
+.world-card.completed{border-color:var(--accent2);}
+.wc-icon{font-size:2.5rem;margin-bottom:7px;display:block;}
+.wc-title{font-family:'Baloo 2',cursive;font-weight:700;font-size:.93rem;}
+.wc-sub{font-size:.69rem;color:var(--text-muted);margin-top:3px;}
+.wc-stars{margin-top:8px;font-size:.93rem;letter-spacing:3px;}
+.wc-lock{position:absolute;top:8px;right:8px;font-size:.95rem;}
+.wc-done{position:absolute;top:6px;left:6px;background:var(--accent2);color:#031408;
+  font-size:.58rem;font-weight:800;padding:2px 7px;border-radius:99px;text-transform:uppercase;}
+
+/* ── GAME SCREEN ── */
+.game-header{display:flex;align-items:center;gap:11px;margin-bottom:16px;flex-wrap:wrap;}
+.back-btn{background:var(--card);border:2px solid var(--border);color:var(--text);
+  font-family:'Nunito',sans-serif;font-weight:700;padding:7px 14px;
+  border-radius:99px;cursor:pointer;font-size:.8rem;transition:all .2s;}
+.back-btn:hover{border-color:var(--accent3);}
+.gtb{flex:1;}
+.gtb h2{font-family:'Baloo 2',cursive;font-size:1.2rem;font-weight:800;}
+.gtb p{font-size:.73rem;color:var(--text-muted);}
+.prog-dots{display:flex;gap:5px;}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--border);transition:all .3s;}
+.dot.done{background:var(--accent2);}
+.dot.active{background:var(--accent1);box-shadow:0 0 8px var(--accent1);}
+
+.game-panel{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);
+  padding:24px 20px;margin-bottom:13px;text-align:center;animation:fadeUp .3s ease;}
+.game-panel h3{font-family:'Baloo 2',cursive;font-size:1.08rem;font-weight:700;margin-bottom:5px;}
+.gp-sub{color:var(--text-muted);font-size:.81rem;margin-bottom:16px;}
+.big-word{font-family:'Baloo 2',cursive;font-size:3rem;font-weight:800;letter-spacing:2px;
+  line-height:1;margin:13px 0;background:linear-gradient(135deg,var(--accent1),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.ph-tag{display:inline-block;background:rgba(74,179,244,.11);border:1.5px solid var(--accent3);
+  color:var(--accent3);font-size:.97rem;font-weight:700;padding:3px 14px;
+  border-radius:99px;margin-bottom:14px;font-family:monospace;}
+.listen-btn{display:inline-flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,var(--accent3),#2980b9);color:#fff;border:none;
+  font-family:'Nunito',sans-serif;font-weight:800;font-size:.93rem;
+  padding:10px 24px;border-radius:99px;cursor:pointer;
+  transition:all .2s;box-shadow:0 4px 18px rgba(74,179,244,.36);}
+.listen-btn:hover{transform:scale(1.05);}
+.listen-btn.playing{animation:pulse-b .55s ease-in-out infinite alternate;}
+@keyframes pulse-b{from{box-shadow:0 4px 18px rgba(74,179,244,.36);}to{box-shadow:0 4px 36px rgba(74,179,244,.9);}}
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px;}
+.opt-btn{background:var(--surface);border:2px solid var(--border);color:var(--text);
+  font-family:'Nunito',sans-serif;font-weight:700;font-size:1rem;
+  padding:13px;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s;}
+.opt-btn:hover:not(:disabled){border-color:var(--accent3);background:rgba(74,179,244,.08);transform:scale(1.03);}
+.opt-btn.correct{background:rgba(78,220,132,.14);border-color:var(--accent2);color:var(--accent2);animation:pop .35s ease;}
+.opt-btn.wrong{background:rgba(240,106,106,.14);border-color:var(--accent4);color:var(--accent4);animation:shake .4s ease;}
+@keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.07);}100%{transform:scale(1);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+.fb-box{margin-top:14px;padding:12px 16px;border-radius:var(--radius-sm);
+  font-weight:700;font-size:.86rem;display:none;animation:fadeUp .3s ease;}
+.fb-box.show{display:block;}
+.fb-ok{background:rgba(78,220,132,.09);border:1.5px solid var(--accent2);color:var(--accent2);}
+.fb-no{background:rgba(240,106,106,.09);border:1.5px solid var(--accent4);color:var(--accent4);}
+.next-btn{background:linear-gradient(135deg,var(--accent2),#27ae60);color:#041208;
+  border:none;font-family:'Nunito',sans-serif;font-weight:800;font-size:.93rem;
+  padding:11px 28px;border-radius:99px;cursor:pointer;margin-top:13px;
+  transition:all .2s;display:none;box-shadow:0 4px 18px rgba(78,220,132,.3);}
+.next-btn:hover{transform:scale(1.05);}
+.next-btn.show{display:inline-flex;align-items:center;gap:7px;}
+.rapid-timer{font-family:'Baloo 2',cursive;font-size:2.3rem;font-weight:800;color:var(--accent1);margin-bottom:5px;}
+.rapid-timer.urgent{color:var(--accent4);animation:blink .45s ease-in-out infinite alternate;}
+@keyframes blink{from{opacity:1;}to{opacity:.22;}}
+.rec-btn{display:inline-flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,var(--accent4),#c0392b);color:#fff;border:none;
+  font-family:'Nunito',sans-serif;font-weight:800;font-size:.93rem;
+  padding:12px 28px;border-radius:99px;cursor:pointer;margin-top:11px;
+  transition:all .2s;box-shadow:0 4px 18px rgba(240,106,106,.36);}
+.rec-btn:hover{transform:scale(1.05);}
+.rec-btn.recording{animation:pulse-r .7s ease-in-out infinite alternate;}
+@keyframes pulse-r{from{box-shadow:0 4px 18px rgba(240,106,106,.36);}to{box-shadow:0 4px 46px rgba(240,106,106,.9);}}
+.waveform{display:flex;align-items:center;justify-content:center;gap:3px;
+  height:44px;margin:12px auto;width:185px;}
+.wbar{width:4px;background:var(--accent4);border-radius:99px;height:6px;transition:height .09s;}
+.pic-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:16px;}
+.pic-btn{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius-sm);
+  padding:17px 9px;cursor:pointer;transition:all .2s;text-align:center;font-weight:700;font-size:.87rem;}
+.pic-emoji{font-size:2.3rem;display:block;margin-bottom:5px;}
+.pic-btn:hover:not(:disabled){border-color:var(--accent3);transform:scale(1.04);}
+.pic-btn.correct{border-color:var(--accent2);background:rgba(78,220,132,.13);color:var(--accent2);animation:pop .35s ease;}
+.pic-btn.wrong{border-color:var(--accent4);background:rgba(240,106,106,.13);animation:shake .4s ease;}
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:16px;}
+.match-col{display:flex;flex-direction:column;gap:8px;}
+.match-item{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius-sm);
+  padding:12px 14px;font-weight:700;font-size:.97rem;cursor:pointer;transition:all .2s;text-align:center;}
+.match-item:hover:not(.matched){border-color:var(--accent3);}
+.match-item.sel-left{border-color:var(--accent1);background:rgba(247,201,72,.11);}
+.match-item.matched{border-color:var(--accent2);background:rgba(78,220,132,.11);color:var(--accent2);pointer-events:none;}
+.match-item.wrong-flash{border-color:var(--accent4);background:rgba(240,106,106,.11);animation:shake .35s ease;}
+.sb-area{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;min-height:52px;
+  background:var(--surface);border:2px dashed var(--border);border-radius:var(--radius-sm);
+  padding:10px;align-items:center;margin:13px 0;}
+.word-bank{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:9px 0;}
+.wchip{background:var(--accent3);color:#05101a;font-weight:700;padding:6px 13px;
+  border-radius:99px;font-size:.86rem;cursor:pointer;transition:all .2s;animation:pop .3s ease;}
+.wchip:hover{background:var(--accent4);color:#fff;}
+.bchip{background:var(--card2);border:2px solid var(--border);color:var(--text);
+  font-weight:700;padding:6px 13px;border-radius:99px;font-size:.86rem;cursor:pointer;transition:all .2s;}
+.bchip:hover{border-color:var(--accent3);transform:scale(1.04);}
+.bchip.used{opacity:.26;pointer-events:none;}
+.tip-box{background:rgba(255,255,255,.04);border-radius:9px;padding:9px 13px;
+  font-size:.77rem;color:var(--text-muted);font-weight:700;margin-top:9px;}
+
+/* ── AVATAR & BADGES ── */
+.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin-bottom:20px;}
+.av-item{background:var(--card);border:2px solid var(--border);border-radius:var(--radius-sm);
+  padding:13px 5px;text-align:center;cursor:pointer;transition:all .2s;font-size:2rem;}
+.av-item:hover{border-color:var(--accent3);transform:scale(1.05);}
+.av-item.selected{border-color:var(--accent1);box-shadow:0 0 16px rgba(247,201,72,.36);}
+.av-item p{font-size:.62rem;color:var(--text-muted);margin-top:4px;font-weight:600;}
+.ve-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+.ve-btn{background:var(--card);border:2px solid var(--border);border-radius:99px;
+  padding:7px 15px;color:var(--text);font-family:'Nunito',sans-serif;font-weight:700;font-size:.79rem;cursor:pointer;transition:all .2s;}
+.ve-btn:hover{border-color:var(--accent5);}
+.ve-btn.selected{background:var(--accent5);border-color:var(--accent5);color:#fff;}
+.ve-btn.locked-ve{opacity:.3;cursor:not-allowed;}
+.bdg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;}
+.bdg-card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);
+  padding:17px 10px;text-align:center;transition:all .2s;}
+.bdg-card.earned{border-color:var(--accent1);box-shadow:0 0 16px rgba(247,201,72,.17);}
+.bdg-card:hover{transform:translateY(-3px);}
+.bdg-card.locked-bc{opacity:.36;filter:grayscale(1);}
+.bdg-card .bi{font-size:2.4rem;display:block;margin-bottom:6px;}
+.bdg-card .bn{font-weight:800;font-size:.81rem;}
+.bdg-card .bd{font-size:.68rem;color:var(--text-muted);margin-top:3px;}
+.et{display:inline-block;background:var(--accent1);color:#1a0f00;font-size:.58rem;
+  font-weight:800;padding:2px 7px;border-radius:99px;margin-top:6px;text-transform:uppercase;}
+
+/* ── POPUPS ── */
+.xp-popup{position:fixed;top:72px;right:20px;
+  background:linear-gradient(135deg,var(--accent1),#ff9f43);color:#1a0800;
+  font-family:'Baloo 2',cursive;font-weight:800;font-size:1.2rem;
+  padding:8px 17px;border-radius:99px;z-index:9999;pointer-events:none;
+  animation:xp-fly 1.8s ease forwards;}
+@keyframes xp-fly{
+  0%{opacity:0;transform:translateY(17px) scale(.8);}
+  20%{opacity:1;transform:translateY(0) scale(1.1);}
+  80%{opacity:1;transform:translateY(-17px) scale(1);}
+  100%{opacity:0;transform:translateY(-46px) scale(.9);}
+}
+.bdg-popup{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);
+  background:var(--card);border:2px solid var(--accent1);border-radius:var(--radius);
+  padding:13px 24px;display:flex;align-items:center;gap:12px;z-index:9999;
+  animation:bdg-slide 3.2s ease forwards;box-shadow:0 8px 40px rgba(247,201,72,.26);}
+@keyframes bdg-slide{
+  0%{opacity:0;transform:translateX(-50%) translateY(56px);}
+  14%{opacity:1;transform:translateX(-50%) translateY(0);}
+  76%{opacity:1;transform:translateX(-50%) translateY(0);}
+  100%{opacity:0;transform:translateX(-50%) translateY(-26px);}
+}
+.bdg-popup .bpi{font-size:2.2rem;}
+.bdg-popup .bpt strong{display:block;font-size:.66rem;color:var(--accent1);text-transform:uppercase;letter-spacing:1px;}
+.bdg-popup .bpt span{font-family:'Baloo 2',cursive;font-size:1.02rem;font-weight:700;}
+.lu-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:8888;
+  display:flex;align-items:center;justify-content:center;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.lu-box{background:var(--card);border:3px solid var(--accent1);border-radius:24px;
+  padding:38px 34px;text-align:center;animation:pop .4s ease;
+  box-shadow:0 20px 60px rgba(247,201,72,.38);}
+.lu-num{font-family:'Baloo 2',cursive;font-size:3.8rem;font-weight:800;color:var(--accent1);
+  text-shadow:0 0 28px rgba(247,201,72,.55);}
+.confetti-p{position:fixed;width:9px;height:9px;top:-10px;border-radius:2px;
+  animation:cf-fall var(--dur,2s) ease-in var(--delay,0s) forwards;z-index:9999;pointer-events:none;}
+@keyframes cf-fall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+
+@media(max-width:600px){
+  .world-grid{grid-template-columns:repeat(2,1fr);}
+  .opts-grid,.pic-grid,.match-grid{grid-template-columns:1fr 1fr;}
+  .big-word{font-size:2.1rem;}
+  .start-logo{font-size:2rem;}
+}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+
+<!-- ═══════════════════════ STARTER PAGE ═══════════════════════ -->
+<div id="screen-start">
+  <div class="start-logo">🌟 PhonicsQuest</div>
+  <div class="start-sub">Your English Pronunciation Adventure Begins Here!</div>
+  <div class="start-card">
+    <label class="input-label" for="sname">👤 What is your name?</label>
+    <input class="name-input" id="sname" type="text"
+      placeholder="e.g. Somchai, Ploy, Jack…" maxlength="24" oninput="checkReady()">
+    <span class="start-sec">🎭 Choose Your Hero</span>
+    <div class="start-av-grid" id="sav-grid"></div>
+    <button class="confirm-btn" id="conf-btn" disabled onclick="doStart()">
+      🚀 Start My Adventure!
+    </button>
+  </div>
+  <div class="start-deco">
+    <div class="deco-chip">🎮 5 Worlds</div>
+    <div class="deco-chip">🏅 8 Badges</div>
+    <div class="deco-chip">⚡ XP & Levels</div>
+    <div class="deco-chip">🎤 Speaking Tasks</div>
+    <div class="deco-chip">✏️ Sentence Builder</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ MAIN APP ═══════════════════════ -->
+<div id="app">
+  <div class="top-bar">
+    <div class="logo">🌟 Phonics<span>Quest</span></div>
+    <div class="hud">
+      <div class="hud-name" id="hud-name">Player</div>
+      <div class="xp-block">
+        <div class="xp-label">XP · <span id="xpn">0</span>/<span id="xpm">200</span></div>
+        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpf" style="width:0%"></div></div>
+      </div>
+      <div class="level-badge" id="lvlbdg">Lv 1</div>
+      <div class="avatar-btn" id="avbtn">🐱</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="goScreen('map')">🗺️ World Map</button>
+    <button class="tab" onclick="goScreen('avatar')">🎨 My Hero</button>
+    <button class="tab" onclick="goScreen('badges')">🏅 Badges</button>
+  </div>
+  <div id="s-map">
+    <div class="sec-title">📚 Choose Your Level</div>
+    <div class="world-grid" id="wgrid"></div>
+  </div>
+  <div id="s-game" style="display:none;">
+    <div class="game-header">
+      <button class="back-btn" onclick="goScreen('map')">← Back</button>
+      <div class="gtb"><h2 id="glvl">Level 1</h2><p id="gtsk">Task 1 of 6</p></div>
+      <div class="prog-dots" id="pdots"></div>
+    </div>
+    <div id="gc"></div>
+  </div>
+  <div id="s-avatar" style="display:none;">
+    <div class="sec-title">🎭 Change Your Hero</div>
+    <div class="av-grid" id="av-grid"></div>
+    <div class="sec-title">⚡ Voice Effects</div>
+    <div class="ve-grid" id="ve-grid"></div>
+    <div class="sec-title">✏️ Nickname</div>
+    <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;">
+      <input id="nkinput" type="text" maxlength="24"
+        style="background:var(--card);border:2px solid var(--border);color:var(--text);
+          font-family:'Nunito',sans-serif;font-weight:700;font-size:.96rem;
+          padding:9px 15px;border-radius:99px;outline:none;width:205px;">
+      <button onclick="saveNick()"
+        style="background:var(--accent1);color:#1a0800;border:none;font-family:'Nunito',sans-serif;
+          font-weight:800;padding:9px 18px;border-radius:99px;cursor:pointer;">Save ✓</button>
+    </div>
+  </div>
+  <div id="s-badges" style="display:none;">
+    <div class="sec-title">🏅 My Badges</div>
+    <div class="bdg-grid" id="bdg-grid"></div>
+  </div>
+</div>
+
+<script>
+/* ─────────────────── STATE ─────────────────── */
+const S={
+  xp:0,level:1,
+  xpThr:[0,200,500,900,1400,2000],
+  avatar:'🐱',voiceEffect:'Normal',
+  nickname:'Player',
+  badges:[],done:{},
+  lvl:null,task:0,results:[],
+  speakOk:0,streak:0,
+  waveIv:null,recTimeout:null,rapidIv:null
+};
+
+/* ─────────────────── DATA ─────────────────── */
+const AVATARS=[
+  {e:'🐱',n:'Cat'},{e:'🐶',n:'Dog'},{e:'🐸',n:'Frog'},
+  {e:'🦊',n:'Fox'},{e:'🐧',n:'Penguin'},{e:'🦋',n:'Butterfly'},
+  {e:'🦁',n:'Lion'},{e:'🐬',n:'Dolphin'},{e:'🦄',n:'Unicorn'},
+  {e:'🐙',n:'Octopus'},{e:'🦖',n:'Dino'},{e:'🤖',n:'Robot'}
+];
+const VFX=[
+  {id:'Normal',lbl:'🗣️ Normal',lock:false},
+  {id:'Robot',lbl:'🤖 Robot Voice',lock:false},
+  {id:'Superhero',lbl:'🦸 Superhero',lock:false},
+  {id:'Alien',lbl:'👽 Alien',lock:true},
+  {id:'Echo',lbl:'🌀 Echo',lock:true}
+];
+const BADGES_DATA=[
+  {id:'first',icon:'👣',name:'First Step',desc:'Complete your first task'},
+  {id:'master',icon:'🎵',name:'Sound Master',desc:'5 correct answers in a row'},
+  {id:'rapid',icon:'⚡',name:'Fast Speaker',desc:'Complete a Rapid Challenge'},
+  {id:'voice',icon:'🎤',name:'Clear Voice',desc:'Complete 3 Speaking tasks'},
+  {id:'all5',icon:'🏆',name:'World Champion',desc:'Complete all 5 worlds'},
+  {id:'xp100',icon:'💰',name:'XP Collector',desc:'Earn 100 XP'},
+  {id:'robot',icon:'🤖',name:'Robot Fan',desc:'Try Robot Voice Effect'},
+  {id:'hero',icon:'🦸',name:'Super Hero',desc:'Try Superhero Voice Effect'}
+];
+
+/* ─── WORLDS ─── */
+const WORLDS=[
+  /* ── L1 SHORT VOWELS ── */
+  {id:1,title:'Short Vowels',icon:'🔤',col:'#f7c948',sub:'/æ/ /ɛ/ /ɪ/ /ɒ/ /ʌ/',tasks:[
+    {t:'mc',ph:'/æ/',word:'cat',
+     q:'Which word has the short /æ/ sound — like in "cat"?',
+     opts:['cat','cup','coat','kite'],ans:0,
+     ok:"✅ Great! /æ/ is a short 'a' — cat, bat, hat! 🐱",
+     no:"❌ Not quite. /æ/ is the short 'a' sound — like cat, bat, hat. Try again!"},
+    {t:'mc',ph:'/ɛ/',word:'bed',
+     q:'Which word has the short /ɛ/ sound — like in "bed"?',
+     opts:['bad','bid','bed','bud'],ans:2,
+     ok:"✅ Perfect! /ɛ/ — the short 'e' in bed, red, pen!",
+     no:"❌ /ɛ/ is the short 'e' sound — listen to 'bed'. Try again!"},
+    {t:'pic',ph:'/ɪ/',word:'pig',
+     q:'Which picture shows a word with the short /ɪ/ sound?',
+     pics:[{e:'🐷',w:'pig',c:true},{e:'🍃',w:'leaf',c:false},{e:'🌞',w:'sun',c:false},{e:'🦆',w:'duck',c:false}],
+     ok:"✅ Yes! 'pig' /p/-/ɪ/-/g/ — short /ɪ/! Also: sit, big, tin! 🐷",
+     no:"❌ Look for /ɪ/ — a quick, short sound. Think: sit, pig, big, tin."},
+    {t:'mc',ph:'/ɒ/',word:'hot',
+     q:'Choose the word with the short /ɒ/ sound:',
+     opts:['hot','hit','hut','hat'],ans:0,
+     ok:"✅ Correct! /ɒ/ in 'hot' — a round, short 'o'! Also: dog, box, lot.",
+     no:"❌ /ɒ/ is the short 'o' — hot, dog, box. Try again!"},
+    {t:'spk',ph:'/ʌ/',word:'cup',
+     q:'Say this CVC word clearly:',tip:"Open mouth, short sound: /k/-/ʌ/-/p/",
+     ok:"✅ Excellent! Your /ʌ/ in 'cup' is clear! Also: sun, run, bus! 🏆",
+     no:"❌ Relax your jaw. The vowel is short and open — 'cup'. Try again!"},
+    {t:'sb',ph:'Short /æ/ sentence',
+     words:['The','cat','sat','on','a','mat'],target:'The cat sat on a mat',
+     ok:"✅ Amazing! Three /æ/ sounds: cat, sat, mat! 🎉"}
+  ]},
+  /* ── L2 DIGRAPHS ── */
+  {id:2,title:'Digraphs',icon:'🔡',col:'#4ab3f4',sub:'sh · ch · th · ph · wh',tasks:[
+    {t:'mc',ph:'sh /ʃ/',word:'ship',
+     q:'Which word starts with the "sh" /ʃ/ sound?',
+     opts:['ship','chip','sip','tip'],ans:0,
+     ok:"✅ Great! 'sh' → press lips forward like a whisper: shhh! 🚢",
+     no:"❌ 'sh' sounds like a whisper — shhhh. Not /s/, not /ch/. Try again!"},
+    {t:'rapid',ph:'sh/ch/th/ph words',
+     q:"⚡ Rapid! Tap ALL words that contain a digraph (sh, ch, th, ph):",
+     words:['fish','cat','chip','think','run','phone','dish','bat','lunch','graph'],
+     ans:[0,2,3,5,6,8,9],
+     ok:"✅ Brilliant! fish(sh), chip(ch), think(th), phone(ph), dish(sh), lunch(ch), graph(ph)! ⚡",
+     no:"❌ Digraph words: fish, chip, think, phone, dish, lunch, graph. Check again!"},
+    {t:'mc',ph:'ch /tʃ/',word:'chair',
+     q:'Which word has the "ch" /tʃ/ sound?',
+     opts:['share','care','chair','hair'],ans:2,
+     ok:"✅ Perfect! 'ch' sounds like a tiny sneeze — /tʃ/! Also: cheese, lunch. 🪑",
+     no:"❌ 'ch' → like 'church'. It's not the same as 'sh'. Try again!"},
+    {t:'pic',ph:'th /θ/',word:'thumb',
+     q:'Which picture\'s word starts with the "th" /θ/ sound?',
+     pics:[{e:'👍',w:'thumb',c:true},{e:'🐠',w:'fish',c:false},{e:'🍎',w:'apple',c:false},{e:'🎸',w:'guitar',c:false}],
+     ok:"✅ 'thumb' — tongue lightly between your teeth for 'th'! 👅",
+     no:"❌ For 'th': gently touch the tip of your tongue to your upper teeth. Think: think, thumb, bath."},
+    {t:'mc',ph:'ph /f/',word:'phone',
+     q:'The letters "ph" together make which sound?',
+     opts:['/p/ like "pen"','/f/ like "fun" ✓','/ph/ special','/b/ like "big"'],ans:1,
+     ok:"✅ Correct! 'ph' always = /f/ — phone, photo, elephant, alphabet! 📱",
+     no:"❌ 'ph' is NOT /p/ — it makes the /f/ sound! phone = /f/-/oʊ/-/n/"},
+    {t:'spk',ph:'th /θ/',word:'think',
+     q:'Say this — put your tongue between your teeth!',tip:"Tongue tip → between upper and lower teeth gently",
+     ok:"✅ Beautiful 'th'! Your tongue touched your teeth perfectly! 🌟",
+     no:"❌ For 'th': the tip of your tongue must lightly touch between your teeth. Try again!"}
+  ]},
+  /* ── L3 LONG VOWELS ── */
+  {id:3,title:'Long Vowels',icon:'🌊',col:'#4edc84',sub:'ai · ee · oa · ay · igh',tasks:[
+    {t:'mc',ph:'ai /eɪ/',word:'rain',
+     q:'Which word uses the "ai" pattern to make the /eɪ/ sound?',
+     opts:['ran','rain','rag','ram'],ans:1,
+     ok:"✅ Excellent! 'ai' → long /eɪ/. Also: train, pain, tail! ☔",
+     no:"❌ 'ai' = two vowels together making a long /eɪ/ sound — rain, train, pain."},
+    {t:'match',ph:'Long vowel spellings',
+     q:'Match each word to its vowel spelling pattern:',
+     pairs:[{l:'rain',r:'ai'},{l:'tree',r:'ee'},{l:'boat',r:'oa'},{l:'play',r:'ay'}],
+     ok:"✅ All matched! rain=ai, tree=ee, boat=oa, play=ay! 🗺️",
+     no:"❌ Try again — rain→ai, tree→ee, boat→oa, play→ay"},
+    {t:'mc',ph:'ee /iː/',word:'tree',
+     q:'Which word has the long /iː/ sound spelled "ee"?',
+     opts:['trip','tree','trick','track'],ans:1,
+     ok:"✅ Long /iː/ in 'tree' — hold it: treeeee! Also: see, green, feel! 🌳",
+     no:"❌ 'ee' makes a long sound — like see, tree, green. Try again!"},
+    {t:'pic',ph:'oa /oʊ/',word:'boat',
+     q:'Which picture has the "oa" /oʊ/ long vowel sound?',
+     pics:[{e:'⛵',w:'boat',c:true},{e:'🦇',w:'bat',c:false},{e:'🐝',w:'bee',c:false},{e:'📕',w:'book',c:false}],
+     ok:"✅ 'boat' — 'oa' = long /oʊ/! Also: coat, road, toad! ⛵",
+     no:"❌ 'oa' → long /oʊ/ sound: boat, coat, road, toad."},
+    {t:'spk',ph:'ay /eɪ/',word:'play',
+     q:'Say this word — stretch the vowel nice and long!',tip:"The vowel should be LONG — plaaay (/eɪ/)",
+     ok:"✅ Beautiful! Long 'ay' /eɪ/ — stretched perfectly! Also: day, say, stay! 🎯",
+     no:"❌ Stretch it more — 'plaaay'. Hold the vowel longer! /eɪ/"},
+    {t:'sb',ph:'Long vowels: ee, ai',
+     words:['I','see','a','green','tree','in','the','rain'],target:'I see a green tree in the rain',
+     ok:"✅ Perfect! 'see', 'green', 'tree' (ee) and 'rain' (ai) — all long vowels! 🌧️"}
+  ]},
+  /* ── L4 MINIMAL PAIRS ── */
+  {id:4,title:'Minimal Pairs',icon:'⚔️',col:'#f06a6a',sub:'ship/sheep · bit/beat · hat/hot',tasks:[
+    {t:'mc',ph:'/ɪ/ vs /iː/',word:'ship',
+     q:'⚔️ Battle! The word is "ship" — which card is correct?',
+     opts:['ship  (short /ɪ/)','sheep  (long /iː/)','shop  (short /ɒ/)','shape  (long /eɪ/)'],ans:0,
+     ok:"✅ Yes! 'ship' = short /ɪ/. 'sheep' = long /iː/. You heard the difference! ⚔️",
+     no:"❌ 'ship' /ʃɪp/ = SHORT vowel. 'sheep' /ʃiːp/ = LONG vowel. Listen carefully!"},
+    {t:'mc',ph:'/ɪ/ vs /iː/',word:'beat',
+     q:'⚔️ Which word has the LONGER vowel sound?',
+     opts:['bit  /bɪt/ short','beat  /biːt/ long ✓','bat  /bæt/','boot  /buːt/'],ans:1,
+     ok:"✅ 'beat' has the long /iː/ sound — beeeat! 🎵",
+     no:"❌ 'beat' /biːt/ has the LONG /iː/ — much longer than 'bit' /bɪt/!"},
+    {t:'match',ph:'Minimal pair partners',
+     q:'Match each word with its minimal pair partner:',
+     pairs:[{l:'ship',r:'sheep'},{l:'bit',r:'beat'},{l:'hat',r:'hot'},{l:'full',r:'fool'}],
+     ok:"✅ All pairs matched! ship↔sheep, bit↔beat, hat↔hot, full↔fool! 🏆",
+     no:"❌ Try again — ship↔sheep, bit↔beat, hat↔hot, full↔fool"},
+    {t:'pic',ph:'/æ/ vs /ɒ/',word:'hat',
+     q:'I say "hat" /hæt/ — which picture?',
+     pics:[{e:'🎩',w:'hat /æ/',c:true},{e:'🥵',w:'hot /ɒ/',c:false},{e:'🐱',w:'cat /æ/',c:false},{e:'📦',w:'box /ɒ/',c:false}],
+     ok:"✅ 'hat' /hæt/ — wide open mouth for /æ/! 🎩",
+     no:"❌ 'hat' /hæt/ — open mouth wide (like saying 'ahh'). 'hot' /hɒt/ is different!"},
+    {t:'spk',ph:'/iː/ LONG vowel',word:'sheep',
+     q:'Say this — make the vowel as LONG as possible!',tip:"Hold the /iː/ for 2 full seconds: 'sheeeeep'",
+     ok:"✅ Perfect long /iː/! Great contrast with 'ship'! 🐑",
+     no:"❌ Hold it much longer — 'sheeeeep'. The /iː/ in sheep is twice as long as /ɪ/ in ship!"},
+    {t:'rapid',ph:'Short vs Long vowels',
+     q:"⚡ Rapid! Tap ONLY the words with a SHORT vowel:",
+     words:['ship','sheep','bit','beat','hat','hot','full','fool','sit','seat'],
+     ans:[0,2,4,5,6,8],
+     ok:"✅ You found all the short vowels! ship/ɪ/, bit/ɪ/, hat/æ/, hot/ɒ/, full/ʊ/, sit/ɪ/! 🏅",
+     no:"❌ Short vowel words: ship(ɪ), bit(ɪ), hat(æ), hot(ɒ), full(ʊ), sit(ɪ)"}
+  ]},
+  /* ── L5 PROBLEM SOUNDS ── */
+  {id:5,title:'Problem Sounds',icon:'🎯',col:'#b07cf8',sub:'/r/ vs /l/ · /v/ vs /w/ · final sounds',tasks:[
+    {t:'mc',ph:'/r/ vs /l/',word:'rice',
+     q:'🍚 "rice" or "lice"? The word starts with /r/ — which is it?',
+     opts:['rice  /r/','lice  /l/','mice  /m/','dice  /d/'],ans:0,
+     ok:"✅ Great /r/ recognition! Curl your tongue tip slightly — /r/ doesn't touch the roof! 🍚",
+     no:"❌ /r/: curl tongue tip slightly — it does NOT touch anything. /l/: tongue tip touches the gum ridge behind your upper teeth."},
+    {t:'mc',ph:'/r/ vs /l/',word:'light',
+     q:'💡 "right" or "light"? Listen to the first sound:',
+     opts:['right  /r/','light  /l/ ✓','night  /n/','might  /m/'],ans:1,
+     ok:"✅ Excellent! /l/ in 'light' — tongue touches the gum ridge! 💡",
+     no:"❌ /l/ → tongue tip TOUCHES the gum ridge behind your upper front teeth. /r/ → tongue does NOT touch!"},
+    {t:'mc',ph:'/v/ vs /w/',word:'very',
+     q:'🦷 "very" — what is the correct first sound?',
+     opts:['/v/ — upper teeth on lower lip ✓','/w/ — round your lips only','/b/ — both lips together','/f/ — upper teeth on lower lip (voiceless)'],ans:0,
+     ok:"✅ Perfect /v/! Upper teeth lightly on lower lip — and add voice! 🦷",
+     no:"❌ /v/: your upper teeth must touch your lower lip (like /f/ but with voice added!). /w/ is just rounded lips with no tooth contact."},
+    {t:'pic',ph:'Final /t/ sound',word:'fast',
+     q:'Which word ends with a clear /t/ sound?',
+     pics:[{e:'💨',w:'fast /t/',c:true},{e:'🐶',w:'dog /g/',c:false},{e:'🎈',w:'red /d/',c:false},{e:'🌊',w:'wave /v/',c:false}],
+     ok:"✅ 'fast' /fæst/ — don't drop the final /t/! fas-T! 🎯",
+     no:"❌ 'fast' ends in /t/ — Thai learners often drop final consonants. Say every final sound clearly!"},
+    {t:'spk',ph:'/r/ curl + /v/ teeth',word:'very right',
+     q:'Say this phrase — two tricky sounds in a row!',tip:"/v/ first (teeth on lip), then /r/ (curl tongue, no touch)",
+     ok:"✅ Brilliant! /v/ in 'very' + /r/ in 'right' — you nailed both! 🏆",
+     no:"❌ Two sounds: /v/ in 'very' = teeth on lower lip. /r/ in 'right' = curl tongue slightly without touching anything."},
+    {t:'sb',ph:'/v/ and /r/ practice',
+     words:['The','very','red','rice','is','really','right'],target:'The very red rice is really right',
+     ok:"✅ Fantastic! /v/ in 'very', /r/ in 'rice', 'really', 'right' — you're a Sound Master! 🎯🏆"}
+  ]}
+];
+
+/* ─────────────────── STARS ─────────────────── */
+(()=>{
+  const c=document.getElementById('stars');
+  for(let i=0;i<90;i++){
+    const s=document.createElement('div');s.className='star';
+    const z=Math.random()*2.4+.5;
+    s.style.cssText=`width:${z}px;height:${z}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+2).toFixed(1)}s;animation-delay:${(Math.random()*4).toFixed(1)}s`;
+    c.appendChild(s);
+  }
+})();
+
+/* ─────────────────── STARTER ─────────────────── */
+(()=>{
+  const g=document.getElementById('sav-grid');
+  AVATARS.forEach(av=>{
+    const d=document.createElement('div');d.className='sa-item'+(av.e===S.avatar?' selected':'');
+    d.innerHTML=`<span class="sa-emoji">${av.e}</span><div class="sa-name">${av.n}</div>`;
+    d.onclick=()=>{S.avatar=av.e;document.querySelectorAll('.sa-item').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');checkReady();};
+    g.appendChild(d);
+  });
+})();
+function checkReady(){document.getElementById('conf-btn').disabled=!document.getElementById('sname').value.trim();}
+function doStart(){
+  S.nickname=document.getElementById('sname').value.trim()||'Player';
+  const el=document.getElementById('screen-start');
+  el.style.transition='opacity .45s';el.style.opacity='0';
+  setTimeout(()=>{
+    el.style.display='none';
+    document.getElementById('app').style.display='block';
+    updateHUD();renderMap();renderBadges();renderAvatarScreen();
+    spawnConfetti();
+    showBdgPopup('🌟','Welcome!',`Hello, ${S.nickname}! Let's go! 🚀`);
+  },450);
+}
+
+/* ─────────────────── SCREEN NAV ─────────────────── */
+function goScreen(n){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['map','avatar','badges'][i]===n));
+  document.getElementById('s-map').style.display=n==='map'?'block':'none';
+  document.getElementById('s-game').style.display=n==='game'?'block':'none';
+  document.getElementById('s-avatar').style.display=n==='avatar'?'block':'none';
+  document.getElementById('s-badges').style.display=n==='badges'?'block':'none';
+}
+
+/* ─────────────────── MAP ─────────────────── */
+function renderMap(){
+  const g=document.getElementById('wgrid');g.innerHTML='';
+  WORLDS.forEach((w,i)=>{
+    const unl=i===0||S.done[WORLDS[i-1].id];
+    const comp=S.done[w.id];
+    const d=document.createElement('div');
+    d.className='world-card'+(unl?'':' locked')+(comp?' completed':'');
+    d.style.setProperty('--wc',w.col);
+    d.innerHTML=`${comp?'<div class="wc-done">✓ Done</div>':''}${!unl?'<div class="wc-lock">🔒</div>':''}
+      <span class="wc-icon">${w.icon}</span>
+      <div class="wc-title">Level ${w.id}: ${w.title}</div>
+      <div class="wc-sub">${w.sub}</div>
+      <div class="wc-stars">${comp?'⭐⭐⭐':(unl?'☆☆☆':'🔒🔒🔒')}</div>`;
+    if(unl)d.onclick=()=>startLvl(w);
+    g.appendChild(d);
+  });
+}
+
+/* ─────────────────── LEVEL ENGINE ─────────────────── */
+function startLvl(w){
+  S.lvl=w;S.task=0;S.results=[];
+  document.getElementById('glvl').textContent=`Level ${w.id}: ${w.title}`;
+  renderDots(w.tasks.length);
+  goScreen('game');renderTask();
+}
+function renderDots(n){
+  const d=document.getElementById('pdots');d.innerHTML='';
+  for(let i=0;i<n;i++){const dot=document.createElement('div');dot.className='dot'+(i===0?' active':'');dot.id='d'+i;d.appendChild(dot);}
+}
+function updDots(i){
+  const n=S.lvl.tasks.length;
+  for(let j=0;j<n;j++){const d=document.getElementById('d'+j);if(!d)continue;d.className='dot'+(j<i?' done':(j===i?' active':''));}
+}
+function renderTask(){
+  const tk=S.lvl.tasks[S.task];
+  document.getElementById('gtsk').textContent=`Task ${S.task+1} of ${S.lvl.tasks.length}`;
+  updDots(S.task);
+  const gc=document.getElementById('gc');gc.innerHTML='';
+  if(tk.t==='mc')      renderMC(tk,gc);
+  else if(tk.t==='pic')renderPic(tk,gc);
+  else if(tk.t==='spk')renderSpk(tk,gc);
+  else if(tk.t==='rapid')renderRapid(tk,gc);
+  else if(tk.t==='match')renderMatch(tk,gc);
+  else if(tk.t==='sb') renderSB(tk,gc);
+}
+
+/* helpers */
+function mkFb(){const f=document.createElement('div');f.className='fb-box';f.id='fb';return f;}
+function mkNext(){const b=document.createElement('button');b.className='next-btn';b.id='nb';b.innerHTML='Next Task →';b.onclick=nextTask;return b;}
+function showFb(ok,tk,over){
+  const f=document.getElementById('fb');if(!f)return;
+  f.className='fb-box show '+(ok?'fb-ok':'fb-no');
+  f.innerHTML=over||(ok?tk.ok:tk.no);
+}
+function hideFb(){const f=document.getElementById('fb');if(f)f.className='fb-box';}
+function showNext(){const n=document.getElementById('nb');if(n)n.classList.add('show');}
+
+/* ── MC ── */
+function renderMC(tk,gc){
+  const p=mkPanel(`👂 Listen & Choose`,tk.q);
+  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div><div class="big-word">${tk.word}</div>
+    <button class="listen-btn" id="lbtn" onclick="say('${tk.word}')">🔊 Listen</button>
+    <div class="opts-grid" id="og"></div>`;
+  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  tk.opts.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='opt-btn';b.textContent=o;
+    b.onclick=()=>chkMC(i,tk,b,document.querySelectorAll('#og .opt-btn'));
+    document.getElementById('og').appendChild(b);
+  });
+  setTimeout(()=>say(tk.word),400);
+}
+function chkMC(i,tk,btn,all){
+  all.forEach(b=>b.disabled=true);
+  const ok=i===tk.ans;
+  btn.classList.add(ok?'correct':'wrong');
+  if(ok)all[tk.ans].classList.add('correct');
+  showFb(ok,tk);
+  if(ok){addXP(15);streak(true);showNext();}
+  else{streak(false);setTimeout(()=>{all.forEach(b=>{b.disabled=false;b.className='opt-btn';});hideFb();},2300);}
+  S.results.push(ok);
+}
+
+/* ── PICTURE MC ── */
+function renderPic(tk,gc){
+  const p=mkPanel(`🖼️ Picture & Sound`,tk.q);
+  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div><div class="pic-grid" id="pg"></div>`;
+  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  tk.pics.forEach(pic=>{
+    const b=document.createElement('button');b.className='pic-btn';
+    b.innerHTML=`<span class="pic-emoji">${pic.e}</span>${pic.w}`;
+    b.onclick=()=>chkPic(pic,tk,b,document.querySelectorAll('#pg .pic-btn'));
+    document.getElementById('pg').appendChild(b);
+  });
+  setTimeout(()=>say(tk.word),400);
+}
+function chkPic(pic,tk,btn,all){
+  all.forEach(b=>b.disabled=true);
+  btn.classList.add(pic.c?'correct':'wrong');
+  showFb(pic.c,tk);
+  if(pic.c){addXP(15);streak(true);showNext();}
+  else{streak(false);setTimeout(()=>{all.forEach(b=>{b.disabled=false;b.className='pic-btn';});hideFb();},2300);}
+  S.results.push(pic.c);
+}
+
+/* ── SPEAKING ── */
+function renderSpk(tk,gc){
+  const p=mkPanel(`🎤 Speaking Task`,tk.q);
+  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div><div class="big-word">${tk.word}</div>
+    <button class="listen-btn" onclick="say('${tk.word}')">🔊 Hear Example</button>
+    <div class="tip-box">💡 Tip: ${tk.tip}</div>
+    <div class="waveform" id="wf">${'<div class="wbar"></div>'.repeat(22)}</div>
+    <button class="rec-btn" id="recbtn" onclick="toggleRec('${tk.word}')">🎙️ Tap to Record</button>`;
+  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  setTimeout(()=>say(tk.word),400);
+}
+function toggleRec(w){
+  const b=document.getElementById('recbtn');
+  const bars=document.querySelectorAll('.wbar');
+  if(b.classList.contains('recording')){
+    b.classList.remove('recording');b.innerHTML='🎙️ Tap to Record';
+    bars.forEach(x=>x.style.height='6px');
+    clearInterval(S.waveIv);clearTimeout(S.recTimeout);
+    setTimeout(()=>simSpk(w),700);
+  } else {
+    b.classList.add('recording');b.innerHTML='⏹ Recording…';
+    S.waveIv=setInterval(()=>bars.forEach(x=>x.style.height=(Math.random()*34+5)+'px'),110);
+    S.recTimeout=setTimeout(()=>toggleRec(w),3500);
+  }
+}
+function simSpk(w){
+  const tk=S.lvl.tasks[S.task];
+  const ok=Math.random()>.28;
+  showFb(ok,tk);
+  if(ok){addXP(20);streak(true);S.speakOk++;if(S.speakOk>=3)grantBadge('voice');showNext();S.results.push(true);}
+  else{streak(false);S.results.push(false);const b=document.getElementById('recbtn');if(b){b.innerHTML='🔄 Try Again';b.classList.remove('recording');}}
+}
+
+/* ── RAPID ── */
+function renderRapid(tk,gc){
+  const p=mkPanel('⚡ Rapid Challenge!',tk.q);
+  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div><div class="rapid-timer" id="rtmr">12</div><div class="opts-grid" id="og" style="max-width:430px;margin:0 auto;"></div>`;
+  const sub=document.createElement('button');sub.className='listen-btn';sub.style.marginTop='14px';
+  sub.innerHTML='✓ Submit';sub.onclick=()=>{clearInterval(S.rapidIv);chkRapid(tk,document.getElementById('og'));};
+  p.appendChild(sub);p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  tk.words.forEach((w,i)=>{
+    const b=document.createElement('button');b.className='opt-btn';b.textContent=w;b.dataset.sel='false';
+    b.onclick=()=>{b.dataset.sel=b.dataset.sel==='true'?'false':'true';
+      b.style.borderColor=b.dataset.sel==='true'?'var(--accent1)':'';
+      b.style.background=b.dataset.sel==='true'?'rgba(247,201,72,.12)':'';};
+    document.getElementById('og').appendChild(b);
+  });
+  let s=12;
+  S.rapidIv=setInterval(()=>{
+    s--;const el=document.getElementById('rtmr');
+    if(el)el.textContent=s;
+    if(s<=3&&el)el.classList.add('urgent');
+    if(s<=0){clearInterval(S.rapidIv);chkRapid(tk,document.getElementById('og'));}
+  },1000);
+}
+function chkRapid(tk,og){
+  if(!og)return;
+  const btns=og.querySelectorAll('.opt-btn');
+  const chosen=[];btns.forEach((b,i)=>{if(b.dataset.sel==='true')chosen.push(i);});
+  btns.forEach(b=>b.disabled=true);
+  const ok=JSON.stringify(chosen.sort())===JSON.stringify([...tk.ans].sort());
+  tk.ans.forEach(i=>{if(btns[i])btns[i].classList.add('correct');});
+  chosen.filter(i=>!tk.ans.includes(i)).forEach(i=>{if(btns[i])btns[i].classList.add('wrong');});
+  showFb(ok,tk);
+  if(ok){addXP(25);grantBadge('rapid');streak(true);}else streak(false);
+  S.results.push(ok);showNext();
+}
+
+/* ── MATCHING ── */
+function renderMatch(tk,gc){
+  const p=mkPanel('🔗 Match the Pairs',tk.q);
+  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div>
+    <div class="match-grid"><div class="match-col" id="mleft"></div><div class="match-col" id="mright"></div></div>`;
+  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  const shuffR=[...tk.pairs].sort(()=>Math.random()-.5).map(x=>x.r);
+  let selLeft=null;
+  tk.pairs.forEach(pair=>{
+    const b=document.createElement('div');b.className='match-item';b.textContent=pair.l;b.dataset.l=pair.l;
+    b.onclick=()=>{document.querySelectorAll('#mleft .match-item:not(.matched)').forEach(x=>x.classList.remove('sel-left'));b.classList.add('sel-left');selLeft=pair.l;};
+    document.getElementById('mleft').appendChild(b);
+  });
+  shuffR.forEach(r=>{
+    const b=document.createElement('div');b.className='match-item';b.textContent=r;b.dataset.r=r;
+    b.onclick=()=>{
+      if(!selLeft)return;
+      const pair=tk.pairs.find(p=>p.l===selLeft);
+      if(pair&&pair.r===r){
+        document.querySelectorAll('#mleft .match-item').forEach(x=>{if(x.dataset.l===selLeft)x.classList.add('matched');});
+        b.classList.add('matched');selLeft=null;
+        if(document.querySelectorAll('#mleft .matched').length===tk.pairs.length){
+          showFb(true,tk);addXP(20);streak(true);showNext();S.results.push(true);
+        }
+      } else {
+        b.classList.add('wrong-flash');setTimeout(()=>b.classList.remove('wrong-flash'),500);
+        document.querySelectorAll('#mleft .match-item').forEach(x=>x.classList.remove('sel-left'));
+        selLeft=null;streak(false);
+      }
+    };
+    document.getElementById('mright').appendChild(b);
+  });
+}
+
+/* ── SENTENCE BUILDER ── */
+function renderSB(tk,gc){
+  const p=mkPanel('✏️ Build the Sentence','Tap words in the correct order!');
+  p.innerHTML+=`<div class="ph-tag">${tk.ph}</div>
+    <div class="sb-area" id="sba"><span style="color:var(--text-muted);font-size:.8rem;">Tap words below…</span></div>
+    <div class="word-bank" id="wbk"></div>
+    <div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:7px;">
+      <button class="listen-btn" onclick="chkSB('${tk.target}')">✓ Check</button>
+      <button class="listen-btn" style="background:linear-gradient(135deg,var(--accent4),#c0392b);" onclick="clrSB()">🗑 Clear</button>
+    </div>`;
+  p.appendChild(mkFb());p.appendChild(mkNext());gc.appendChild(p);
+  [...tk.words].sort(()=>Math.random()-.5).forEach(w=>{
+    const c=document.createElement('div');c.className='bchip';c.textContent=w;c.dataset.w=w;
+    c.onclick=()=>addW(c,w);document.getElementById('wbk').appendChild(c);
+  });
+}
+function addW(chip,w){
+  if(chip.classList.contains('used'))return;
+  chip.classList.add('used');
+  const a=document.getElementById('sba');
+  a.querySelectorAll('span').forEach(s=>s.remove());
+  const d=document.createElement('div');d.className='wchip';d.textContent=w;d.dataset.w=w;
+  d.onclick=()=>{d.remove();chip.classList.remove('used');
+    if(!document.querySelectorAll('#sba .wchip').length)
+      document.getElementById('sba').innerHTML='<span style="color:var(--text-muted);font-size:.8rem;">Tap words below…</span>';
+  };
+  a.appendChild(d);
+}
+function clrSB(){
+  document.getElementById('sba').innerHTML='<span style="color:var(--text-muted);font-size:.8rem;">Tap words below…</span>';
+  document.querySelectorAll('.bchip').forEach(c=>c.classList.remove('used'));
+}
+function chkSB(target){
+  const built=[...document.querySelectorAll('#sba .wchip')].map(c=>c.dataset.w).join(' ');
+  const ok=built===target;
+  const tk=S.lvl.tasks[S.task];
+  showFb(ok,tk,ok?undefined:`❌ Not quite! Correct order: "${target}"`);
+  if(ok){addXP(30);streak(true);showNext();S.results.push(true);}
+  else{streak(false);S.results.push(false);}
+}
+
+/* ── PANEL HELPER ── */
+function mkPanel(title,sub){
+  const p=document.createElement('div');p.className='game-panel';
+  p.innerHTML=`<h3>${title}</h3><div class="gp-sub">${sub}</div>`;
+  return p;
+}
+
+/* ─────────────────── NEXT / FINISH ─────────────────── */
+function nextTask(){
+  S.task++;
+  if(S.task>=S.lvl.tasks.length)finishLvl();else renderTask();
+}
+function finishLvl(){
+  const id=S.lvl.id;
+  const pass=S.results.filter(Boolean).length;
+  const tot=S.results.length;
+  if(!S.done[id])S.done[id]={pass,tot};
+  if(Object.keys(S.done).length>=5)grantBadge('all5');
+  showFinish(pass,tot);spawnConfetti();
+}
+function showFinish(pass,tot){
+  const gc=document.getElementById('gc');
+  const stars=pass===tot?'⭐⭐⭐':pass>=Math.ceil(tot*2/3)?'⭐⭐☆':'⭐☆☆';
+  const msg=pass===tot?'Perfect! You are amazing! 🎊':pass>=tot/2?'Good job! Keep practising! 💪':'Keep trying — practice makes perfect! 🔄';
+  gc.innerHTML=`<div class="game-panel" style="text-align:center;">
+    <div style="font-size:3.6rem;margin-bottom:9px">${stars}</div>
+    <h3 style="font-size:1.32rem;margin-bottom:5px">Level Complete!</h3>
+    <div style="color:var(--text-muted);margin-bottom:5px">${msg}</div>
+    <div style="color:var(--text-muted);font-size:.92rem;margin-bottom:14px">${pass}/${tot} correct</div>
+    <div style="font-size:1.75rem;font-weight:800;color:var(--accent1);margin-bottom:20px">+${pass*15} XP Earned! 🎉</div>
+    <button class="next-btn show" style="margin:0 auto;" onclick="goScreen('map');renderMap();">🗺️ Back to World Map</button>
+  </div>`;
+}
+
+/* ─────────────────── XP & LEVELS ─────────────────── */
+function addXP(n){
+  S.xp+=n;showXpPop(n);
+  const nt=S.xpThr[S.level]||9999;
+  if(S.xp>=nt&&S.level<5){S.level++;showLvlUp(S.level);}
+  if(S.xp>=100)grantBadge('xp100');
+  updateHUD();
+}
+function updateHUD(){
+  document.getElementById('xpn').textContent=S.xp;
+  const nt=S.xpThr[S.level]||Math.round(S.xpThr[S.level-1]*1.6);
+  const pt=S.xpThr[S.level-1]||0;
+  document.getElementById('xpm').textContent=nt;
+  document.getElementById('xpf').style.width=Math.min(100,((S.xp-pt)/(nt-pt))*100)+'%';
+  document.getElementById('lvlbdg').textContent='Lv '+S.level;
+  document.getElementById('avbtn').textContent=S.avatar;
+  document.getElementById('hud-name').textContent=S.nickname;
+}
+function showXpPop(n){
+  const el=document.createElement('div');el.className='xp-popup';el.textContent=`+${n} XP`;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),1900);
+}
+function showLvlUp(lvl){
+  const o=document.createElement('div');o.className='lu-overlay';
+  o.innerHTML=`<div class="lu-box">
+    <div style="font-size:1.9rem;margin-bottom:4px">🆙 LEVEL UP!</div>
+    <div class="lu-num">${lvl}</div>
+    <p style="color:var(--text-muted);margin:8px 0 20px">You reached Level ${lvl}!<br>Keep going — you're fantastic!</p>
+    <button class="confirm-btn" style="max-width:190px;font-size:.92rem;padding:11px;" onclick="this.closest('.lu-overlay').remove()">🎉 Continue</button>
+  </div>`;
+  document.body.appendChild(o);spawnConfetti();
+}
+
+/* ─────────────────── STREAK & BADGES ─────────────────── */
+function streak(ok){
+  if(ok){S.streak++;if(S.streak>=5)grantBadge('master');if(S.results.length>=1)grantBadge('first');}
+  else S.streak=0;
+}
+function grantBadge(id){
+  if(S.badges.includes(id))return;
+  S.badges.push(id);
+  const b=BADGES_DATA.find(x=>x.id===id);
+  if(b)showBdgPopup(b.icon,'Badge Unlocked!',b.name);
+  renderBadges();
+}
+function showBdgPopup(icon,lbl,name){
+  const el=document.createElement('div');el.className='bdg-popup';
+  el.innerHTML=`<span class="bpi">${icon}</span><div class="bpt"><strong>${lbl}</strong><span>${name}</span></div>`;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),3200);
+}
+function renderBadges(){
+  const g=document.getElementById('bdg-grid');if(!g)return;g.innerHTML='';
+  BADGES_DATA.forEach(b=>{
+    const e=S.badges.includes(b.id);
+    const d=document.createElement('div');d.className='bdg-card'+(e?' earned':' locked-bc');
+    d.innerHTML=`<span class="bi">${b.icon}</span><div class="bn">${b.name}</div><div class="bd">${b.desc}</div>${e?'<div class="et">✓ Earned</div>':''}`;
+    g.appendChild(d);
+  });
+}
+
+/* ─────────────────── AVATAR SCREEN ─────────────────── */
+function renderAvatarScreen(){
+  const ag=document.getElementById('av-grid');if(!ag)return;ag.innerHTML='';
+  AVATARS.forEach(av=>{
+    const d=document.createElement('div');d.className='av-item'+(av.e===S.avatar?' selected':'');
+    d.innerHTML=`${av.e}<p>${av.n}</p>`;
+    d.onclick=()=>{S.avatar=av.e;document.getElementById('avbtn').textContent=av.e;
+      document.querySelectorAll('.av-item').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');};
+    ag.appendChild(d);
+  });
+  const vg=document.getElementById('ve-grid');vg.innerHTML='';
+  VFX.forEach(ve=>{
+    const b=document.createElement('button');b.className='ve-btn'+(ve.id===S.voiceEffect?' selected':'')+(ve.lock?' locked-ve':'');
+    b.textContent=ve.lbl;
+    if(!ve.lock)b.onclick=()=>{S.voiceEffect=ve.id;document.querySelectorAll('.ve-btn').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');
+      if(ve.id==='Robot')grantBadge('robot');if(ve.id==='Superhero')grantBadge('hero');};
+    vg.appendChild(b);
+  });
+  const ni=document.getElementById('nkinput');if(ni)ni.value=S.nickname;
+}
+function saveNick(){
+  S.nickname=document.getElementById('nkinput').value.trim()||S.nickname;
+  updateHUD();showBdgPopup('✏️','Saved!',`Name: ${S.nickname}!`);
+}
+
+/* ─────────────────── SPEECH SYNTHESIS ─────────────────── */
+function say(w){
+  if(!window.speechSynthesis)return;
+  const b=document.getElementById('lbtn');
+  if(b){b.classList.add('playing');setTimeout(()=>b.classList.remove('playing'),1700);}
+  const u=new SpeechSynthesisUtterance(w);
+  u.lang='en-US';u.rate=0.7;u.pitch=1;
+  if(S.voiceEffect==='Robot'){u.pitch=0.38;u.rate=0.58;}
+  else if(S.voiceEffect==='Superhero'){u.pitch=1.55;u.rate=0.78;}
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+
+/* ─────────────────── CONFETTI ─────────────────── */
+function spawnConfetti(){
+  const cols=['#f7c948','#4edc84','#4ab3f4','#f06a6a','#b07cf8','#fff'];
+  for(let i=0;i<72;i++){
+    const el=document.createElement('div');el.className='confetti-p';
+    el.style.cssText=`left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};--dur:${(Math.random()*1.8+1.4).toFixed(1)}s;--delay:${(Math.random()*.9).toFixed(2)}s;transform:rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),3300);
+  }
+}
+</script>
+</body>
+</html>
